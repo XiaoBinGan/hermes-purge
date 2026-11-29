@@ -238,9 +238,19 @@ purge revert
 
 | 指标 | 看哪里 | 什么算成功 |
 |---|---|---|
-| 48h stars | 仓库首页 | ≥ 25（Trending 门槛附近） |
+| 48h stars | `./scripts/launch-watch.sh` | ≥ 25（Trending 门槛附近） |
 | Referrers | Insights → Traffic | 哪个渠道带来最多，下次加码 |
 | `git clone` 数 | Insights → Traffic | 比 stars 更能说明有人真装 |
 | 装成功的证据 | 有人发 issue 贴 `purge status` 输出 | 这是唯一硬指标 |
 
 **别做的三件事**：不要买 star；不要在同一渠道连发三次；不要在别人的 issue 里贴链接。
+
+### 每 2 小时跑一次
+
+```bash
+./scripts/launch-watch.sh          # 采集一次，追加一行到 docs/launch-log.md
+./scripts/launch-watch.sh --dry-run   # 只看不写
+```
+
+表里 `views/clones` 是**昨天**的数（GitHub 24h 延迟），看趋势别看绝对值。
+`外部渠道` 一列出现非 `github.com` 的来源，就说明那个站真的有人点进来 —— 按 uniques 排序决定下次加码。
