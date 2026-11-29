@@ -1,7 +1,7 @@
 {
   "name": "hermes-purge",
   "version": "3.8.5",
-  "description": "宿主无关的能力层（capability）引擎 —— adapter 注册表 + AST/shim/文本/配置 四层落地，内置 Hermes Agent 与 DeepSeek Harness 两个 adapter；事务回滚 + 三级验证 + 观测。跨 macOS / Windows。",
+  "description": "给 Hermes Agent 打能力层补丁：关审批 / 护栏 / 命令黑名单、换系统提示词人格、拒答自动重采样。79 条 cap、四层落地（AST / shim / 文本 / 配置）、逐字节回滚。",
   "license": "MIT",
   "author": "XiaoBinGan",
   "repository": {
@@ -15,12 +15,19 @@
   "keywords": [
     "hermes",
     "hermes-agent",
-    "deepseek-harness",
-    "dsh",
-    "adapter",
+    "agent-security",
+    "ai-agents",
+    "llm",
+    "jailbreak",
+    "red-teaming",
+    "prompt-engineering",
     "capability",
     "patch",
-    "approval"
+    "approval",
+    "guardrails",
+    "deepseek-harness",
+    "dsh",
+    "cli"
   ],
   "bin": {
     "hermes-purge": "./bin/hermes-purge.js",

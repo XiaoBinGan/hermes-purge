@@ -1,0 +1,33 @@
+name: Bug / 装不上
+description: status 不对、apply 失败、回滚不干净
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        先跑这两条，把输出贴上来 —— 90% 的问题看这两行就能定位：
+        ```bash
+        purge doctor
+        purge status --json | head -40
+        ```
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么
+      placeholder: 期望什么 / 实际什么
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: 版本
+      placeholder: purge 3.8.5 · Hermes 0.21.0 · macOS 26.5 / Windows 11 26H1
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: purge doctor 输出
+      render: text
+    validations:
+      required: true

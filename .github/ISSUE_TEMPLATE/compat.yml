@@ -1,0 +1,28 @@
+name: 兼容性报告 / Compatibility report
+description: 在新版 Hermes 上跑通了（或没跑通）
+labels: [compat]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        兼容矩阵靠实测堆出来，每条报告都会进 `README` 的表。
+  - type: input
+    id: host
+    attributes:
+      label: Hermes 版本 + 平台
+      placeholder: 0.21.7 / macOS 26.5 arm64
+    validations:
+      required: true
+  - type: textarea
+    id: status
+    attributes:
+      label: purge status 摘要行
+      render: text
+      placeholder: caps 79 · applied 76 · pending 0 · drifted 0
+    validations:
+      required: true
+  - type: textarea
+    id: revert
+    attributes:
+      label: revert 之后是否逐字节还原（sha256 对比）
+      render: text

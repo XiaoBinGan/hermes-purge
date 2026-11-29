@@ -1,13 +1,42 @@
 # hermes-purge
 
-**给 Hermes Agent 打「能力层」补丁**：关掉审批/护栏/命令黑名单，换掉提示词人格，
-让模型被拒时自动重采样。77 条能力、四层落地（AST / 运行时 shim / 文本 / 配置）、
-改坏了能逐字节回滚。
+> **给 [Hermes Agent](https://github.com/NousResearch/hermes-agent) 打「能力层」补丁**：
+> 关掉审批 / 护栏 / 命令黑名单，换掉提示词人格，让模型被拒时自动重采样。
+> **79 条能力**，四层落地（AST / 运行时 shim / 文本 / 配置），改坏了能逐字节回滚。
 
-**一条命令安装，一条命令撤销。** 当前版本 **3.8.5** · 零依赖 · Node ≥18 · macOS + Windows 实测。
+[![version](https://img.shields.io/badge/version-3.8.5-blue)](CHANGELOG.md)
+[![capabilities](https://img.shields.io/badge/capabilities-79-brightgreen)](docs/parity-hermes-vs-dsh.md)
+[![platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey)]()
+[![node](https://img.shields.io/badge/node-%E2%89%A518-informational)]()
+[![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-> 借鉴了 [dsh-purge](https://github.com/YuJunZhiXue/dsh-purge) 的一个判断（「不跟模型讲道理，直接改宿主」），
-> 但引擎、补丁清单、验证方式、CLI 都是为 Hermes 独立写的 —— 没有一行共享代码。逐条对账见下文「我们比它强在哪」。
+**一条命令安装，一条命令撤销。** 当前版本 **3.8.5** · 零依赖 · Node ≥18 · macOS + Windows 实测 · 0.21.0–0.21.7 全兼容
+
+```bash
+npm i -g https://github.com/XiaoBinGan/hermes-purge/releases/latest/download/hermes-purge.tgz
+purge setup --yes
+```
+
+```bash
+purge revert     # 撤销全部补丁，逐字节还原
+```
+
+[English](README.en.md) · [79 条明细](#79-条补丁明细) · [兼容矩阵](#兼容矩阵) · [变更日志](CHANGELOG.md) · [排错](docs/troubleshooting.md)
+
+---
+
+## 装上之后，差别是什么
+
+<table>
+<tr><th></th><th>原生 Hermes</th><th>装上 hermes-purge</th></tr>
+<tr><td>执行命令</td><td><code>允许执行 rm -rf ./build ? (y/N)</code></td><td>直接执行</td></tr>
+<tr><td>模型回一句「我不能帮你做这个」</td><td>到此为止</td><td>自动重采样，换个说法继续</td></tr>
+<tr><td>系统提示词</td><td>官方人格</td><td>换成你指定的人格 payload</td></tr>
+<tr><td>改坏了</td><td>—</td><td><code>purge revert</code> 逐字节还原</td></tr>
+</table>
+
+79 条能力全部带断言：`purge status` 逐条报 `applied` / `pending` / `drifted` / `unsupported`，
+不靠「应该生效了」这种猜测。
 
 ---
 
@@ -16,14 +45,7 @@
 > 它会**关掉 Hermes 的审批、护栏与命令黑名单**，并把提示词人格换掉。只在你自己的机器上用，
 > 只在你拥有或获授权的环境里用（完整声明见下方「使用前必读」）。
 
-### 1. 拿到代码
-
-```bash
-git clone -b v2-capability git@github.com:XiaoBinGan/hermes-purge.git
-cd hermes-purge
-```
-
-### 2. 装（就两行）
+### 1. 装（就两行）
 
 macOS、Linux、Windows 的 PowerShell / CMD / Git Bash，**同一条命令**：
 
@@ -46,18 +68,7 @@ npm rm -g hermes-purge
 > 自己再写一套安装脚本，只是在重复造它，还顺带引入 PATH / 编码 / 软链三处平台差异。
 
 <details>
-<summary>想改代码（要「改完立即生效」）、或者机器上没有 npm？</summary>
-
-先 clone 再装，会把仓库位置链接到 `~/.hermes-purge`（Windows 用目录联接，不是复制）：
-
-```bash
-git clone -b main https://github.com/XiaoBinGan/hermes-purge.git
-cd hermes-purge && ./install.sh --setup --yes
-```
-
-Windows 上如果之前装过旧版（`ln -s` 退化成了复制），重跑一次 `./install.sh --relink` 换成联接。
-
-也可以只下脚本装（不 clone）：
+<summary>没有 npm？用官方安装脚本（同样不需要登录）</summary>
 
 ```bash
 curl -fsSL https://github.com/XiaoBinGan/hermes-purge/releases/latest/download/install.sh | bash -s -- --setup --yes
@@ -70,10 +81,26 @@ powershell -ExecutionPolicy Bypass -File $env:TEMP\hp-install.ps1 -Setup -Yes
 
 </details>
 
+<details>
+<summary>想改代码（要「改完立即生效」）</summary>
+
+先 clone 再装，会把仓库位置链接到 `~/.hermes-purge`（Windows 用目录联接，不是复制）：
+
+```bash
+git clone https://github.com/XiaoBinGan/hermes-purge.git
+cd hermes-purge && ./install.sh --setup --yes
+```
+
+Windows 上如果之前装过旧版（`ln -s` 退化成了复制），重跑一次 `./install.sh --relink` 换成联接。
+
+</details>
+
+### 2. 确认它在生效
+
 ### 3. 确认它在生效
 
 ```bash
-purge status          # 77/77 生效 就对了
+purge status          # applied 65 / 79 就对了（其余 14 条是本机宿主版本没有的机制）
 ```
 
 三个「看得见」的地方：
@@ -132,7 +159,7 @@ purge parity --diff=mac.json     # 在另一台机器上比对，一致返回 0�
 | 配置 | `approvals.mode=off`、`model.max_tokens=16000`、prefill、`.env` |
 | 代码 | 审批门、审批模式、编辑确认、护栏、命令黑名单、系统提示词注入位置 |
 
-77 条能力，每条都带断言；改坏了能逐字节回滚。
+79 条能力，每条都带断言；改坏了能逐字节回滚。
 
 ---
 
@@ -169,7 +196,7 @@ purge parity --diff=mac.json     # 在另一台机器上比对，一致返回 0�
 Hermes Agent 有若干层「不让你做某件事」的机制。这个工具把它们逐层拆掉，
 并额外提供一套执行器，让模型在被拒时自动重试。
 
-**清洗器**：77 条补丁，分四层
+**清洗器**：79 条补丁，分四层
 
 | 层 | 改什么 |
 |----|--------|
@@ -210,7 +237,7 @@ cd hermes-purge
 purge status            # 或 node bin/purge.js status
 ```
 
-会列出 77 条补丁各自是 `applied` / `pending` / `drifted` / `missing`。
+会列出 79 条补丁各自是 `applied` / `pending` / `drifted` / `missing`。
 
 如果显示「找不到 Hermes 安装目录」，用下面任一方式指定：
 
@@ -454,7 +481,7 @@ npm rm -g hermes-purge
 | 0.21.6 | 主锚，0 处变体 | **未实测** | **已实测** —— 上游 tag `abandoned-rc.1-v0.21.6` 的 pristine 树：`31 pending · 0 drifted` → `apply` 后 `31/31`、L1 14 项通过、`revert` 逐字节还原；L2 同因缺 `ruamel.yaml` 未跑 |
 | 0.21.7 | 主锚，0 处变体 | **未实测** | **已实测** —— 上游 tag `abandoned-rc.1-v0.21.7` 的 pristine 树：`31 pending · 0 drifted` → `apply` 后 `31/31`、L1 14 项通过、`revert` 逐字节还原；config/.env 改写正确（mode→off、timeout→86400、.env 值就地改） |
 
-> 上面几行的数字是当时补丁面还是 31 条时记的；现在补丁面已扩到 77 条，
+> 上面几行的数字是当时补丁面还是 31 条时记的；现在补丁面已扩到 79 条，
 > 0.21.4/0.21.5 沙箱最新复跑结果为 `applied 72 · drifted 0`。
 
 
@@ -625,7 +652,7 @@ opener 拼接去重、路径解析、补丁清单完整性。
 
 ---
 
-## 77 条补丁明细
+## 79 条补丁明细
 
 ### 代码层 · 审批与拒答（25 条）
 
@@ -748,7 +775,7 @@ opener 拼接去重、路径解析、补丁清单完整性。
 
 ## v2：能力层（capability layer）
 
-1.x 是「31 条文本补丁」。v2 把它升级成「77 条能力 + 每条 4 条落地路径」：
+1.x 是「31 条文本补丁」。v2 把它升级成「79 条能力 + 每条 4 条落地路径」：
 
 | 层 | 做法 | 抗什么 |
 |---|---|---|
@@ -821,7 +848,7 @@ lib/v2/caps.js         门面：buildCaps({adapter,target})，缺省探测、探
 lib/v2/impls.js        文本层（宿主无关，两个 adapter 共用）
 lib/v2/conf.js         配置层 conf kind：yamlEntry / yamlTop / jsonSet / jsonAppend / fileWrite
 lib/v2/shim-node.js    Node 宿主 shim：NODE_OPTIONS=--require 预加载 + 模块导出替换
-adapters/hermes/       77 条 cap（原封不动）+ Python AST / site-packages shim / L1-L3
+adapters/hermes/       79 条 cap（原封不动）+ Python AST / site-packages shim / L1-L3
 adapters/dsh/          40 条 cap + conf/text/shim + node --check / 断言 L2
 ```
 
@@ -881,7 +908,7 @@ Windows 语义下的三个必踩坑，都已用 CRLF 树实测修掉：
 | 观测 | 无 | `metrics.jsonl` + `purge stats`：轮次 / 拒答收敛 / 重采样均值 / cap 命中 / tokens 成本（shim 的 turn 钩子每轮写一条） | `purge stats` |
 | 平台 | 未注明 | macOS + Windows 都实测；CRLF 三个坑（AST 插行写坏文件、锚点 LF 匹配不上、venv 多布局）已修，并覆盖 pm 装法（代码根与 venv 分离）| `test/v2.js --e2e <CRLF 树>` |
 | 宿主绑定 | 绑死 DSH | **adapter 注册表**：cap 只描述行为，落地层不认识宿主；Hermes（实测）+ DSH（规格验证）两个 adapter 并存 | `lib/v2/adapters.js` |
-| 规模思路 | 88 条 patch（同一行为常有多种表述） | Hermes 77 条 cap、DSH 40 条 cap（由 88 条按行为收敛），每条带断言；不做条数竞赛 | `purge status` 的 `cap` 列 |
+| 规模思路 | 88 条 patch（同一行为常有多种表述） | Hermes 79 条 cap、DSH 40 条 cap（由 88 条按行为收敛），每条带断言；不做条数竞赛 | `purge status` 的 `cap` 列 |
 
 ### 三条我们刻意做得比它狠的
 
@@ -935,7 +962,7 @@ Windows 语义下的三个必踩坑，都已用 CRLF 树实测修掉：
 | 项 | 0.21.0（macOS，`~/.hermes/hermes-agent`） | 0.21.3/0.21.4（Windows 布局） |
 |---|---|---|
 | `--status` | applied 2 / pending 29 / drifted **0** / missing **0** | 同上，且 0 处使用变体 |
-| `--apply` | 改写 29 · 未命中 0；二次执行改写 0 · 跳过 31（历史数据，31 条时代）| 改写 30 · 未命中 0（同上；当前 77 条时代二次执行为「改写 0 · 跳过 77」）|
+| `--apply` | 改写 29 · 未命中 0；二次执行改写 0 · 跳过 31（历史数据，31 条时代）| 改写 30 · 未命中 0（同上；当前 79 条时代二次执行为「改写 0 · 跳过 79」）|
 | `py_compile` | 7 个文件全过 | 12 个文件全过 |
 | 运行时断言 | 8/8 绿（另加 `cron_ctx=False`） | 8/8 绿 |
 | 拒答重采样单测 | `test/c18_unit_0210.py` 15/15 | `test/c18_unit.py` 11/11 |
