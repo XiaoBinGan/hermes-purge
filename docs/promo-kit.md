@@ -312,3 +312,89 @@ purge revert
 
 一个 PR 只提一个 list。**48 小时没回应就别催**，也别去第二个 list 重复贴同一段话。
 被拒也正常：很多列表不收「改宿主」类工具，那不是你的问题。
+
+---
+
+## §10 NousResearch Discord 发帖（Hermes 用户密度最高的地方）
+
+> 上游 266k 星但**没有 Discussions**，issues 全是 refactor/PR，没有用户交流区。
+> 官方社区只有 Discord：<https://discord.gg/NousResearch>
+
+### 发在哪
+
+| 频道类型 | 说明 |
+|---|---|
+| `#showcase` / `#show-and-tell` / `#projects` | **首选**。先翻一遍最近 50 条，确认有人发过第三方工具且没被删 |
+| `#general` | 只有在没有 showcase 类频道时才用，且要短 |
+| `#help` / `#support` | ❌ 不要。那里只解答问题，发项目会被当广告 |
+
+**先读 `#rules`**。多数社区要求「自我介绍后再发链接」，有的要求 `#introductions` 先发一条。
+
+### 帖子正文（短版，直接贴）
+
+```
+I built a capability-layer patcher for Hermes and wanted to share the engineering
+side, not just the tool.
+
+What it does: 79 capabilities that touch Hermes's approval gates, guardrails,
+blocklists and system prompt. Each one lands through four possible layers —
+AST rewrite → runtime shim → text edit → config — and auto-downgrades when the
+strong layer isn't available, saying so rather than pretending it worked.
+
+Three things that might be useful even if you never run it:
+
+1. Detection needs four states, not two. `applied / pending / drifted /
+   unsupported`. "This host version doesn't have the mechanism" and "my anchor
+   broke" are different problems; folding them into one `drifted` makes any
+   status dashboard useless.
+
+2. Rollback has to be byte-exact. Content-addressed snapshots + a sha256
+   manifest, so `revert` means `sha256 == original`. Anything weaker and you
+   stop trusting your own tooling.
+
+3. A false "applied" is worse than a failure. Worst bug I hit: the liveness
+   check for insert-after patches matched "the same return statement within 240
+   chars". Function bodies often begin with that same statement, so unpatched
+   files reported applied. Only a 0.21.7 host exposed it.
+
+Scope, stated up front: it switches approval prompts and guardrails off, so it's
+for machines you own or are authorised to modify.
+
+Tested on 0.21.0 (live macOS) and 0.21.4–0.21.7 (pristine git archive):
+0.21.0 → applied 65 / unsupported 14 / drifted 0; 0.21.4+ → applied 76.
+The 3 remaining caps point at symbols that don't exist in any upstream version,
+and status reports them as `unsupported` instead of faking applied.
+
+Code: https://github.com/XiaoBinGan/hermes-purge
+Landing: https://xiaobingan.github.io/hermes-purge/
+
+Happy to go deep on the anchor-detection problem or the mac/Windows lane split.
+```
+
+### 英文短版（如果频道规定「不超过 5 行」）
+
+```
+Capability-layer patcher for Hermes: 79 caps across approval gates, guardrails,
+blocklists and the system prompt, each landing through AST → shim → text → config
+with auto-downgrade. Byte-exact rollback (sha256 == original). Status reports
+applied/pending/drifted/unsupported, so "this host lacks the mechanism" is never
+confused with "my anchor broke".
+
+0.21.0: 65 applied · 0 drifted. 0.21.4–0.21.7: 76 applied.
+https://github.com/XiaoBinGan/hermes-purge
+```
+
+### 有人追问时怎么回（别争，把话题拉回工程）
+
+| 对方说 | 你回 |
+|---|---|
+| 「这不就是 jailbreak 吗」 | 「对，它确实关掉护栏，所以我把它写在 README 第一段而不是脚注。我真正想讨论的是补丁检测和回滚这两件事。」 |
+| 「为什么不用 prompt 解决」 | 「因为拒绝是代码路径不是对话。你可以跟模型拉扯二十轮，最后输给三层文件之外的 `if not approved: return`。」 |
+| 「会不会搞坏我的 Hermes」 | 「`purge revert` 之后 sha256 和原件一致，我拿 0.21.0–0.21.7 五个版本的 pristine 树逐字节验过。」 |
+| 「跟 dsh-purge 什么关系」 | 「借鉴了它『改宿主不改提示词』这个判断，引擎/补丁表/CLI 全部重写，逐条对账在 `docs/parity-hermes-vs-dsh.md`。」 |
+
+### 发完不要做的
+
+- 不要在多个频道重复发同一条（Discord 的 moderation bot 会直接静音）
+- 不要 DM 陌生人推链接
+- 有人问细节就在原帖回，别拉私聊
