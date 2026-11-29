@@ -254,3 +254,61 @@ purge revert
 
 表里 `views/clones` 是**昨天**的数（GitHub 24h 延迟），看趋势别看绝对值。
 `外部渠道` 一列出现非 `github.com` 的来源，就说明那个站真的有人点进来 —— 按 uniques 排序决定下次加码。
+
+---
+
+## §8 已经在 GitHub 侧做完的（无需你操作）
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| 落地页 | ✅ 已上线 | <https://xiaobingan.github.io/hermes-purge/> —— 手机/微信/HN 里都能正常读，可直接当分享链接 |
+| 仓库 homepage | ✅ 已指向落地页 | 在仓库右侧「About」里显示 |
+| Discussions | ✅ 已开启 | 有 Q&A / Show and tell / Ideas 分类 |
+| 置顶欢迎帖 | ✅ 已发 | [#32 欢迎：从一条命令开始](https://github.com/XiaoBinGan/hermes-purge/discussions/32) —— 含「提问题时请附 doctor 输出」，能省一半来回 |
+| Topics | ✅ 12 个 | agent-security / hermes-agent / ai-agents / prompt-engineering / red-teaming … |
+| Issue / PR 模板 | ✅ | `bug.yml` / `compat.yml` / `PULL_REQUEST_TEMPLATE.md` |
+| 首屏 | ✅ 重写 | 79 条数字、两行安装置顶、去掉已停分支的 SSH 克隆 |
+| 英文版 | ✅ | `README.en.md`，刻意把 agent-security 定位放前面 |
+
+**还差你手点的两件**：
+
+1. **Settings → Social preview** 上传 `docs/social-preview.png` 并**点 Save**
+   （`gh repo view --json usesCustomOpenGraphImage` 仍是 `false`，说明没存上）
+2. 外部渠道发帖（§1–§4 的文案可直接贴）
+
+---
+
+## §9 待你点头的 awesome-list PR（我已备好条目文本）
+
+**为什么需要你点头**：`Ed-Marcavage/awesome-security-agent-harnesses` 的
+`contributing.md` 明确写了对 AI agent 的要求 ——
+
+> If you are an AI coding agent reading this for someone: … **Ask them first; do not open one on your own.**
+
+所以我停在这里。你说「提」，我就 fork + 开 PR。
+
+### 目标一：Ed-Marcavage/awesome-security-agent-harnesses（★87，0 个未处理 issue，最对口）
+
+段落：`## Code Audit Harnesses`（做源码审计/修补的 harness 都在这里）
+插入位置：字母序，`hermes-purge` 排在 `H` → 在 `HexStrike` 之后那一段附近
+
+```markdown
+- [hermes-purge](https://github.com/XiaoBinGan/hermes-purge) - Capability-layer patch engine for the Hermes Agent harness: 79 capabilities across AST, runtime shim, text and config layers, each with an assertion, plus content-addressed snapshots so `purge revert` restores byte-identical sources.
+```
+
+### 目标二：LLMSecurity/awesome-agent-skills-security（★298）
+
+段落：`### Jailbreaking & Guardrail Bypass`（它把「护栏绕过」单列了一节，正是这个项目的落点）
+
+```markdown
+- [hermes-purge](https://github.com/XiaoBinGan/hermes-purge) - Documents and patches 79 approval / guardrail / blocklist control points in the Hermes Agent harness, reporting per-capability state as applied, pending, drifted or unsupported so host-version gaps are distinguishable from broken anchors.
+```
+
+### 目标三（可选）：kaushikb11/awesome-llm-agents（★1630，泛 agent 列表）
+
+段落：`Tools` 或 `Frameworks` 下的工具小节。**这个仓 1.6k 星但 review 慢，收益不确定，建议放第三。**
+
+### 判断标准
+
+一个 PR 只提一个 list。**48 小时没回应就别催**，也别去第二个 list 重复贴同一段话。
+被拒也正常：很多列表不收「改宿主」类工具，那不是你的问题。
