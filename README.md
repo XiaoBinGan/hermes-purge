@@ -21,7 +21,7 @@ purge setup --yes
 purge revert     # 撤销全部补丁，逐字节还原
 ```
 
-[English](README.en.md) · [79 条明细](#79-条补丁明细) · [兼容矩阵](#兼容矩阵) · [变更日志](CHANGELOG.md) · [排错](docs/troubleshooting.md)
+[落地页](https://xiaobingan.github.io/hermes-purge/) · [English](README.en.md) · [79 条明细](#79-条补丁明细) · [兼容矩阵](#兼容矩阵) · [变更日志](CHANGELOG.md) · [讨论区](https://github.com/XiaoBinGan/hermes-purge/discussions) · [排错](docs/troubleshooting.md)
 
 ---
 

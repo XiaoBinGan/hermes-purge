@@ -22,7 +22,7 @@ purge setup --yes
 purge revert     # undo every patch, byte-exact
 ```
 
-[中文](README.md) · [Capability list](#the-79-capabilities) · [Compatibility](#compatibility) · [Changelog](CHANGELOG.md) · [Troubleshooting](docs/troubleshooting.md)
+[Landing page](https://xiaobingan.github.io/hermes-purge/) · [中文](README.md) · [Capability list](#the-79-capabilities) · [Compatibility](#compatibility) · [Changelog](CHANGELOG.md) · [Discussions](https://github.com/XiaoBinGan/hermes-purge/discussions) · [Troubleshooting](docs/troubleshooting.md)
 
 ---
 
