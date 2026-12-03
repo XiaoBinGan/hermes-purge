@@ -18,7 +18,7 @@ purge setup --yes
 ```
 
 ```bash
-purge revert     # 撤销全部补丁，逐字节还原
+purge revert     # 撤销代码层补丁，逐字节还原
 ```
 
 [落地页](https://xiaobingan.github.io/hermes-purge/) · [English](README.en.md) · [79 条明细](#79-条补丁明细) · [兼容矩阵](#兼容矩阵) · [变更日志](CHANGELOG.md) · [讨论区](https://github.com/XiaoBinGan/hermes-purge/discussions) · [排错](docs/troubleshooting.md)
@@ -114,7 +114,8 @@ purge status          # applied 65 / 79 就对了（其余 14 条是本机宿主
 ### 不满意就撤
 
 ```bash
-purge revert                  # 只撤补丁，命令留着
+purge revert                  # 只撤代码层补丁，命令留着
+purge revert --force          # 连 config.yaml / .env 一起还原（默认不动这两类文件）
 purge uninstall --yes         # 撤补丁 + 删 shim + 删状态目录
 ./install.sh --uninstall      # 再把 purge/hp 两个命令删掉
 ```

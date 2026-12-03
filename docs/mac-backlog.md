@@ -57,3 +57,11 @@
       31 条时代的 `31/31`。现在补一张「夹具 → 数字」对照：裸归档
       `applied 75 · unsupported 4`、带宿主 venv 的完整夹具 `applied 76`，
       并写明剩下 4 条（C27/C50/C52 上游无此锚点、P01 需要 plugin 目录）与可复现判据
+
+## 追加（第 57 轮，revert 语义实测）
+
+- [x] **revert 的边界写清楚**：在 0.21.7 pristine 树上实测确认 —— 默认 `purge revert`
+      只还原代码（10132 个文件 sha256 与 pristine 一致），**跳过 `config.yaml` / `.env`**
+      并打印「跳过 2 个配置文件（归宿主所有）… 要连配置一起回滚：purge revert --force」；
+      `revert --force` 后配置也回到原件。行为是对的，但 README 首屏只写「逐字节还原」，
+      容易让人以为审批也一起关回去了（安全相关的误解）。已改精确 + `test/txn-volatile.js` 4 项
