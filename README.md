@@ -487,11 +487,14 @@ npm rm -g hermes-purge
 
 | 夹具 | 0.21.5 / 0.21.6 / 0.21.7 结果 |
 |---|---|
-| **裸归档**（上游 tag `git archive` + 一份最小 `config.yaml` + 空 `.env`） | `applied 75 · unsupported 4 · pending 0 · drifted 0` |
-| **带宿主 venv 的完整夹具**（有 `python=`，AST + shim 两层可用；含 plugin 目录） | `applied 76`（同一批 cap，多一层 shim 落地） |
+| **裸归档**（上游 tag `git archive` + 最小 `config.yaml` + 空 `.env`，无 `SOUL.md`） | `applied 75 · unsupported 4 · pending 0 · drifted 0` |
+| **裸归档 + `SOUL.md`**（补一个空的 `SOUL.md` 到配置根，`P01` 才有落点） | `applied 76 · unsupported 3 · pending 0 · drifted 0` |
+| **带宿主 venv 的完整夹具**（有 `python=`，AST + shim 两层可用） | `applied 76` |
 
-剩下 4 条在裸归档上恒为 `unsupported`，与补丁无关：`C27` / `C50` / `C52` 的锚点在上游
-**任何版本**里都不存在，`P01` 需要 plugin 目录。
+剩下 3 条（`C27` / `C50` / `C52`）在任何夹具上都恒为 `unsupported`，与补丁无关 ——
+它们的锚点在上游**任何版本**里都不存在（例如 `C50` 要找的 `REDACT_WALK_MAX_DEPTH = 320`，
+0.21.7 的 `agent/redact.py` 里只有一句提到「320KB」的注释，没有这个常量）。
+`P01` 只是需要配置根上有 `SOUL.md`，补上即可生效。
 
 > 判据可复现：`git archive <tag> \| tar -x -C dir/hermes-agent`，再放一份 `config.yaml`，
 > 然后 `purge apply --target=dir/hermes-agent && purge status --target=dir/hermes-agent`。
