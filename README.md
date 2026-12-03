@@ -481,8 +481,19 @@ npm rm -g hermes-purge
 | 0.21.6 | 主锚，0 处变体 | **未实测** | **已实测** —— 上游 tag `abandoned-rc.1-v0.21.6` 的 pristine 树：`31 pending · 0 drifted` → `apply` 后 `31/31`、L1 14 项通过、`revert` 逐字节还原；L2 同因缺 `ruamel.yaml` 未跑 |
 | 0.21.7 | 主锚，0 处变体 | **未实测** | **已实测** —— 上游 tag `abandoned-rc.1-v0.21.7` 的 pristine 树：`31 pending · 0 drifted` → `apply` 后 `31/31`、L1 14 项通过、`revert` 逐字节还原；config/.env 改写正确（mode→off、timeout→86400、.env 值就地改） |
 
-> 上面几行的数字是当时补丁面还是 31 条时记的；现在补丁面已扩到 79 条，
-> 0.21.4/0.21.5 沙箱最新复跑结果为 `applied 72 · drifted 0`。
+> **表里那些 `31/31` 是补丁面还只有 31 条时记的**。补丁面扩到 79 条后重新量过，
+> 数字取决于夹具，所以两种都列出来 —— 别拿一个数去套另一个环境：
+
+| 夹具 | 0.21.5 / 0.21.6 / 0.21.7 结果 |
+|---|---|
+| **裸归档**（上游 tag `git archive` + 一份最小 `config.yaml` + 空 `.env`） | `applied 75 · unsupported 4 · pending 0 · drifted 0` |
+| **带宿主 venv 的完整夹具**（有 `python=`，AST + shim 两层可用；含 plugin 目录） | `applied 76`（同一批 cap，多一层 shim 落地） |
+
+剩下 4 条在裸归档上恒为 `unsupported`，与补丁无关：`C27` / `C50` / `C52` 的锚点在上游
+**任何版本**里都不存在，`P01` 需要 plugin 目录。
+
+> 判据可复现：`git archive <tag> \| tar -x -C dir/hermes-agent`，再放一份 `config.yaml`，
+> 然后 `purge apply --target=dir/hermes-agent && purge status --target=dir/hermes-agent`。
 
 
 - **0.21.0 为什么走变体**：0.21.2/0.21.3 才做的模块拆分（`approval_context` / `approval_detection` / `turn_stop_gates` / `stream_delivery` / `turn_request_assembly`）。0.21.0 里这些函数还在 `tools/approval.py`、`agent/conversation_loop.py`、`run_agent.py`。走变体的 18 条：C04 C05 C06 C11 C12 C13 C14 C16 C18 C18b C18c C18d C19b C19c C19d C19e C20 C20b。

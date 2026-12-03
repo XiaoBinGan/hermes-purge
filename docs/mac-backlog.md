@@ -53,6 +53,7 @@
       的函数体第一条是 docstring，`body_line` 取 `body[0]` 永远比不到 `return None` → `pending`。
       修法：`_ast.py` 新增 `_first_stmt_line(fn)`，跳过 `ast.Expr` + `Constant str` 的 docstring；
       `locate` 与 `locate-batch` 两条路径共用同一个函数（否则两边各判一套）
-- [ ] **README 的兼容矩阵缺前提**：现在写的「0.21.4–0.21.7 = `applied 76`」是**带宿主 venv +
-      plugin 夹具**时测的；裸归档实测 `72 / 71`。两个数都真，但只有前者写进了 README。
-      要么补前提说明，要么把两个数都列出来（倾向后者）
+- [x] **README 的兼容矩阵缺前提**（第 55 轮已修）：补丁面扩到 79 条后，兼容矩阵仍只有
+      31 条时代的 `31/31`。现在补一张「夹具 → 数字」对照：裸归档
+      `applied 75 · unsupported 4`、带宿主 venv 的完整夹具 `applied 76`，
+      并写明剩下 4 条（C27/C50/C52 上游无此锚点、P01 需要 plugin 目录）与可复现判据
