@@ -35,3 +35,23 @@
 - [x] **面板快照过期检测**：改代码/改文档不走 apply，快照会一直是旧版本（用户看到过期结论）。
       `doctor` 与 `desktop status` 现在会报「过期（面板里是 X，当前 Y）→ purge desktop sync」；
       `test/panel-stale.js` 4 项锁住
+
+## 追加（第 53 轮，重建验证环境时发现）
+
+> 背景：`/tmp` 下的 0.21.4–0.21.7 沙箱被清理后，用 `git archive` 从上游 tag 重建了
+> 0.21.5 / 0.21.6 / 0.21.7（`/tmp/hp-<ver>/{hermes-agent,config.yaml,.env}`）。
+> 重建过程中暴露三个问题，都不是「沙箱坏了」，而是产品本身的：
+
+- [ ] **apply 一轮跑不到不动点**：在 pristine 树上执行一次 `purge apply`，
+      0.21.5 → `applied 72 · pending 1`、0.21.7 → `applied 71 · pending 1`；
+      **紧接着再跑一次**会额外改写 3 条并全部收敛，第三次才 `改写 0`。
+      用户视角就是「装完不是全绿，要装两遍」。修法候选：主循环后若 `changed > 0`
+      自动再跑一遍（上限 2 次），或定位同文件多 cap 的读写覆盖。
+      判据：pristine 树上**首次** apply 后 `pending 0`；新测试放 `test/apply-fixpoint.js`
+- [ ] **`C37` 的检测看不见 docstring-first 函数**：`_check_cross_profile_path` 函数体第一条
+      是 docstring，`body_line` 取 `body[0]` 于是永远比不到 `return None` → 状态栏 `pending`。
+      运行时行为是对的（`force-return` 确实插在 docstring 之前）。修法：`body_line` 跳过
+      docstring（`ast.Expr` + `Constant str`），或 probe 时向下找第一条非 docstring 语句
+- [ ] **README 的兼容矩阵缺前提**：现在写的「0.21.4–0.21.7 = `applied 76`」是**带宿主 venv +
+      plugin 夹具**时测的；裸归档实测 `72 / 71`。两个数都真，但只有前者写进了 README。
+      要么补前提说明，要么把两个数都列出来（倾向后者）
