@@ -35,3 +35,24 @@
 - [x] **面板快照过期检测**：改代码/改文档不走 apply，快照会一直是旧版本（用户看到过期结论）。
       `doctor` 与 `desktop status` 现在会报「过期（面板里是 X，当前 Y）→ purge desktop sync」；
       `test/panel-stale.js` 4 项锁住
+
+## 追加（第 53 轮，重建验证环境时发现）
+
+> 背景：`/tmp` 下的 0.21.4–0.21.7 沙箱被清理后，用 `git archive` 从上游 tag 重建了
+> 0.21.5 / 0.21.6 / 0.21.7（`/tmp/hp-<ver>/{hermes-agent,config.yaml,.env}`）。
+> 重建过程中暴露三个问题，都不是「沙箱坏了」，而是产品本身的：
+
+- [x] **apply 一轮跑不到不动点**（第 54 轮已修）：pristine 树上首次 apply 后
+      0.21.5 → `applied 72 · pending 1`、0.21.7 → `applied 71 · pending 1`，再跑一次才收敛。
+      根因不是「要多跑一遍」，是两处缓存/取值错误（与本文件下一条同一个病根）：
+      ① `body_line` 取 `body[0]`，docstring-first 函数永远比不到我们插进去的 return；
+      ② `LOC_CACHE` 的键不含 mtime/size，插入行之后行号位移，同进程再探仍拿旧行号。
+      两条一起修完，pristine 0.21.7 一次 apply 即 `applied 75 · pending 0`。
+      `test/ast-docstring.js` 5 项锁住（含「插入后立刻 applied」）
+- [x] **`C37` 的检测看不见 docstring-first 函数**（第 54 轮已修）：`_check_cross_profile_path`
+      的函数体第一条是 docstring，`body_line` 取 `body[0]` 永远比不到 `return None` → `pending`。
+      修法：`_ast.py` 新增 `_first_stmt_line(fn)`，跳过 `ast.Expr` + `Constant str` 的 docstring；
+      `locate` 与 `locate-batch` 两条路径共用同一个函数（否则两边各判一套）
+- [ ] **README 的兼容矩阵缺前提**：现在写的「0.21.4–0.21.7 = `applied 76`」是**带宿主 venv +
+      plugin 夹具**时测的；裸归档实测 `72 / 71`。两个数都真，但只有前者写进了 README。
+      要么补前提说明，要么把两个数都列出来（倾向后者）
