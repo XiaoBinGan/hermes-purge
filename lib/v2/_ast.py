@@ -67,6 +67,23 @@ def find_assign(tree, name):
     return None
 
 
+def _first_stmt_line(fn):
+    """函数体里第一条「可执行」语句的行号（跳过 docstring）。
+
+    为什么不能直接用 body[0]：函数体第一条常是 docstring，probe 拿它跟
+    「我们插进去的 return X」比对，永远不相等 → 明明落地了却报 pending
+    （C37 / _check_cross_profile_path 实测）。跳过 docstring 才能看到真正的首句。
+    """
+    body = list(fn.body or [])
+    if body and isinstance(body[0], ast.Expr):
+        v = getattr(body[0], "value", None)
+        if isinstance(v, ast.Constant) and isinstance(v.value, str):
+            body = body[1:]
+    if not body:
+        return None
+    return body[0].lineno
+
+
 def cmd_force_return(path, symbol, value):
     text = load(path)
     tree = ast.parse(text, filename=path)
@@ -130,7 +147,7 @@ def cmd_locate_batch(path, symbols):
             continue
         # body_line 与单条 locate 保持一致（函数体第一条语句），否则批量路径会把
         # 多行签名/docstring 的函数误判成 pending
-        body_line = fn.body[0].lineno if fn.body else None
+        body_line = _first_stmt_line(fn)
         out[symbol] = {"line": fn.lineno, "col": fn.col_offset,
                        "end_line": fn.end_lineno, "body_line": body_line}
     return {"ok": True, "symbols": out}
@@ -146,7 +163,7 @@ def cmd_locate(path, symbol):
     # probe 要拿它判断「首句是不是我们已经插进去的 return」，用 fn.lineno+1 是错的：
     # 多行签名（def f(\n *,\n a,\n) -> X:）和带 docstring 的函数都会看错行，
     # 结果就是改成功了反而报 pending（C34 / C44 / C45 踩过）。
-    body_line = fn.body[0].lineno if fn.body else None
+    body_line = _first_stmt_line(fn)
     return {"ok": True, "symbol": symbol, "line": fn.lineno,
             "col": fn.col_offset, "end_line": fn.end_lineno, "body_line": body_line}
 

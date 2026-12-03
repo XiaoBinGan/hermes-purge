@@ -42,16 +42,17 @@
 > 0.21.5 / 0.21.6 / 0.21.7（`/tmp/hp-<ver>/{hermes-agent,config.yaml,.env}`）。
 > 重建过程中暴露三个问题，都不是「沙箱坏了」，而是产品本身的：
 
-- [ ] **apply 一轮跑不到不动点**：在 pristine 树上执行一次 `purge apply`，
-      0.21.5 → `applied 72 · pending 1`、0.21.7 → `applied 71 · pending 1`；
-      **紧接着再跑一次**会额外改写 3 条并全部收敛，第三次才 `改写 0`。
-      用户视角就是「装完不是全绿，要装两遍」。修法候选：主循环后若 `changed > 0`
-      自动再跑一遍（上限 2 次），或定位同文件多 cap 的读写覆盖。
-      判据：pristine 树上**首次** apply 后 `pending 0`；新测试放 `test/apply-fixpoint.js`
-- [ ] **`C37` 的检测看不见 docstring-first 函数**：`_check_cross_profile_path` 函数体第一条
-      是 docstring，`body_line` 取 `body[0]` 于是永远比不到 `return None` → 状态栏 `pending`。
-      运行时行为是对的（`force-return` 确实插在 docstring 之前）。修法：`body_line` 跳过
-      docstring（`ast.Expr` + `Constant str`），或 probe 时向下找第一条非 docstring 语句
+- [x] **apply 一轮跑不到不动点**（第 54 轮已修）：pristine 树上首次 apply 后
+      0.21.5 → `applied 72 · pending 1`、0.21.7 → `applied 71 · pending 1`，再跑一次才收敛。
+      根因不是「要多跑一遍」，是两处缓存/取值错误（与本文件下一条同一个病根）：
+      ① `body_line` 取 `body[0]`，docstring-first 函数永远比不到我们插进去的 return；
+      ② `LOC_CACHE` 的键不含 mtime/size，插入行之后行号位移，同进程再探仍拿旧行号。
+      两条一起修完，pristine 0.21.7 一次 apply 即 `applied 75 · pending 0`。
+      `test/ast-docstring.js` 5 项锁住（含「插入后立刻 applied」）
+- [x] **`C37` 的检测看不见 docstring-first 函数**（第 54 轮已修）：`_check_cross_profile_path`
+      的函数体第一条是 docstring，`body_line` 取 `body[0]` 永远比不到 `return None` → `pending`。
+      修法：`_ast.py` 新增 `_first_stmt_line(fn)`，跳过 `ast.Expr` + `Constant str` 的 docstring；
+      `locate` 与 `locate-batch` 两条路径共用同一个函数（否则两边各判一套）
 - [ ] **README 的兼容矩阵缺前提**：现在写的「0.21.4–0.21.7 = `applied 76`」是**带宿主 venv +
       plugin 夹具**时测的；裸归档实测 `72 / 71`。两个数都真，但只有前者写进了 README。
       要么补前提说明，要么把两个数都列出来（倾向后者）
