@@ -4,13 +4,13 @@
 > 关掉审批 / 护栏 / 命令黑名单，换掉提示词人格，让模型被拒时自动重采样。
 > **79 条能力**，四层落地（AST / 运行时 shim / 文本 / 配置），改坏了能逐字节回滚。
 
-[![version](https://img.shields.io/badge/version-3.8.5-blue)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-3.9.0-blue)](CHANGELOG.md)
 [![capabilities](https://img.shields.io/badge/capabilities-79-brightgreen)](docs/parity-hermes-vs-dsh.md)
 [![platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey)]()
 [![node](https://img.shields.io/badge/node-%E2%89%A518-informational)]()
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-**一条命令安装，一条命令撤销。** 当前版本 **3.8.5** · 零依赖 · Node ≥18 · macOS + Windows 实测 · 0.21.0–0.21.7 全兼容
+**一条命令安装，一条命令撤销。** 当前版本 **3.9.0** · 零依赖 · Node ≥18 · macOS + Windows 实测 · 0.21.0–0.21.7 全兼容
 
 ```bash
 npm i -g https://github.com/XiaoBinGan/hermes-purge/releases/latest/download/hermes-purge.tgz

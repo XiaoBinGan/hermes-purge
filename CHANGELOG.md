@@ -1,5 +1,46 @@
 # Changelog
 
+## 3.9.0 —— 一次 apply 就收敛（docstring-first 判活 / LOC 缓存）
+
+3.8.5 之后在 pristine 树上重跑兼容矩阵时发现：**装完不是全绿，要装两遍**。
+根因不是「需要多跑一遍」，是两处取值/缓存不看文件真实状态。
+
+### 修法
+
+- **`lib/v2/_ast.py`**：`body_line` 原来取 `body[0]`。函数体第一条常是 docstring
+  （`_check_cross_profile_path` 就是这样），probe 拿它去比「我们插进去的 `return None`」，
+  永远不相等 → 落地了仍报 `pending`。新增 `_first_stmt_line(fn)` 跳过 docstring，
+  `locate` 与 `locate-batch` 共用同一个函数（两边各判一套的话，批量与单条会给出不同结论）。
+- **`lib/v2/impls.js`**：`LOC_CACHE` 的键原来是 `py::file::symbol`，不含文件状态。
+  apply 插入一行后行号整体位移，同进程再探仍命中旧缓存。改成带 `size + mtimeMs`。
+
+### 效果
+
+| 0.21.7 pristine 树，单轮 apply | 3.8.5 | 3.9.0 |
+|---|---|---|
+| applied | 71（再跑一次 72） | **75** |
+| pending | 1 | **0** |
+
+### 同时纠正两处会误导的文档
+
+- `purge revert` 的边界：**代码逐字节还原，`config.yaml` / `.env` 默认不动**
+  （归宿主所有），要连配置一起回滚得加 `--force`。首屏原来只写「逐字节还原」，
+  容易让人以为审批也一起关回去了。
+- 兼容矩阵补「夹具 → 数字」前提：裸归档 `applied 75`、补一个空 `SOUL.md` 即 `applied 76`、
+  带宿主 venv 的完整夹具也是 `applied 76`。剩下 3 条（C27 / C50 / C52）恒为 `unsupported`，
+  因为锚点在上游任何版本都不存在。
+
+### 测试
+
+新增 `test/ast-docstring.js` 5 项、`test/txn-volatile.js` 4 项；全量 23 组全绿。
+
+### 顺带
+
+- `scripts/launch-watch.sh` + `docs/launch-log.md`：发布后渠道观察（stars / views / clones /
+  外部 referrer 追加成表，GitHub traffic 有 24h 延迟，看趋势不看绝对值）
+- `docs/promo-kit.md`：发布日文案包（LINUX DO / Show HN / X 线程 / V2EX / Discord / awesome-list）
+- `docs/index.html`：GitHub Pages 落地页；`README.en.md` 英文版
+
 ## 3.8.5 —— 无主语拒答「不写。」以前判成成功（79 条）
 
 实测一条硬边界请求：
