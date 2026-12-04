@@ -4,143 +4,442 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>hermes-purge — 给 Hermes Agent 打能力层补丁</title>
-<meta name="description" content="关掉审批 / 护栏 / 命令黑名单，换掉系统提示词人格，让模型被拒时自动重采样。79 条能力，四层落地，逐字节回滚。macOS + Windows 实测。">
+<meta name="description" content="hermes-purge：给 Hermes Agent 打能力层补丁。关掉审批 / 护栏 / 命令黑名单，换掉系统提示词人格，让模型被拒时自动重采样。79 条能力，四层落地，逐字节回滚。一条命令安装，一条命令撤销。">
+<meta name="keywords" content="hermes, hermes agent, agent security, capability layer, patch, approval gate, guardrails, LLM agent">
 <meta property="og:type" content="website">
-<meta property="og:title" content="hermes-purge — 给 Hermes Agent 打能力层补丁">
+<meta property="og:title" content="hermes-purge — 能力层补丁 for Hermes Agent">
 <meta property="og:description" content="79 条能力，四层落地（AST / shim / 文本 / 配置），一条命令装、一条命令撤，改坏能逐字节回滚。">
 <meta property="og:image" content="social-preview.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="social-preview.png">
 <style>
   :root{
-    --bg:#0b0f14; --panel:#0f1720; --line:#1e2a38; --fg:#e2e8f0; --dim:#94a3b8;
-    --green:#4ade80; --blue:#7cb8ff; --amber:#fbbf24;
+    --bg:#0b0f14; --panel:#0f1720; --panel2:#131d28; --line:#1e2a38; --fg:#e6edf6; --dim:#93a3b8;
+    --green:#4ade80; --blue:#7cb8ff; --amber:#fbbf24; --red:#f87171;
+    --radius:12px; --maxw:1080px;
   }
   *{box-sizing:border-box}
+  html{scroll-behavior:smooth;scroll-padding-top:76px}
   body{
     margin:0;background:var(--bg);color:var(--fg);
-    font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font:16px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
     -webkit-font-smoothing:antialiased;
   }
-  .wrap{max-width:860px;margin:0 auto;padding:64px 24px 96px}
-  h1{font-size:44px;line-height:1.15;margin:0 0 12px;letter-spacing:-.02em}
-  h2{font-size:22px;margin:56px 0 16px;padding-bottom:8px;border-bottom:1px solid var(--line)}
-  p.lead{font-size:18px;color:var(--dim);margin:0 0 28px}
   a{color:var(--blue);text-decoration:none}
   a:hover{text-decoration:underline}
   code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,"Courier New",monospace}
+  code{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:.9em}
   pre{
-    background:var(--panel);border:1px solid var(--line);border-radius:10px;
-    padding:16px 18px;overflow-x:auto;font-size:14px;line-height:1.65;margin:16px 0;
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px 18px;overflow-x:auto;font-size:14px;line-height:1.7;margin:14px 0;position:relative;
   }
   pre .c{color:var(--dim)}
   pre .g{color:var(--green)}
-  code{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:.9em}
-  .badges{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 28px}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px}
+
+  /* ── 顶栏 ── */
+  header{
+    position:sticky;top:0;z-index:50;background:rgba(11,15,20,.86);
+    backdrop-filter:saturate(160%) blur(10px);border-bottom:1px solid var(--line);
+  }
+  .nav{display:flex;align-items:center;gap:22px;height:64px}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:16px;color:var(--fg)}
+  .brand .dot{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green)}
+  .nav a.link{color:var(--dim);font-size:14.5px}
+  .nav a.link:hover{color:var(--fg);text-decoration:none}
+  .nav .spacer{flex:1}
+  .btn{
+    display:inline-block;padding:8px 14px;border-radius:8px;border:1px solid var(--line);
+    background:var(--panel);color:var(--fg);font-size:14px;font-weight:600;cursor:pointer;
+  }
+  .btn:hover{filter:brightness(1.12);text-decoration:none}
+  .btn.primary{background:var(--green);color:#04250f;border-color:transparent}
+  .lang{border:1px solid var(--line);background:transparent;color:var(--dim);border-radius:8px;
+        padding:6px 10px;font-size:13px;cursor:pointer}
+  .lang:hover{color:var(--fg)}
+
+  /* ── hero ── */
+  .hero{padding:72px 0 40px}
+  .hero h1{font-size:clamp(30px,4.4vw,52px);line-height:1.12;letter-spacing:-.02em;margin:0 0 16px}
+  .hero .lead{font-size:clamp(16px,1.6vw,19px);color:var(--dim);max-width:62ch;margin:0 0 26px}
+  .badges{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 26px}
   .badges img{height:20px}
-  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:15px}
+  .install{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+  .install pre{flex:1 1 460px;margin:0}
+  .copy{margin-top:2px}
+
+  /* ── 区块 ── */
+  section{padding:56px 0;border-top:1px solid var(--line)}
+  h2{font-size:clamp(21px,2.4vw,26px);margin:0 0 8px;letter-spacing:-.01em}
+  .sub{color:var(--dim);margin:0 0 26px;font-size:15.5px}
+  .grid{display:grid;gap:16px}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px}
+  .card h3{margin:0 0 8px;font-size:16.5px}
+  .card p{margin:0;color:var(--dim);font-size:14.6px}
+  .card .k{color:var(--green);font-weight:700}
+
+  table{width:100%;border-collapse:collapse;margin:6px 0;font-size:14.8px}
   th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
   th{background:var(--panel);font-weight:600}
   td.ok{color:var(--green)}
-  td.no{color:var(--amber)}
-  ul{padding-left:22px}
-  li{margin:6px 0}
-  .cta{display:flex;gap:12px;flex-wrap:wrap;margin:28px 0 8px}
-  .cta a{
-    display:inline-block;padding:11px 20px;border-radius:8px;border:1px solid var(--line);
-    background:var(--panel);color:var(--fg);font-weight:600;font-size:15px;
-  }
-  .cta a.primary{background:var(--green);color:#04250f;border-color:transparent}
-  .cta a:hover{text-decoration:none;filter:brightness(1.08)}
-  .note{border-left:3px solid var(--amber);background:#1a1408;padding:12px 16px;border-radius:0 8px 8px 0;color:#f5e6c8;font-size:15px}
-  footer{margin-top:72px;padding-top:20px;border-top:1px solid var(--line);color:var(--dim);font-size:14px}
+  td.warn{color:var(--amber)}
+
+  details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:10px 0}
+  details summary{cursor:pointer;font-weight:600;font-size:15.4px}
+  details p,details ul{color:var(--dim);font-size:14.6px}
+  details[open] summary{margin-bottom:8px}
+
+  .docs{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  .docs a{display:block;background:var(--panel);border:1px solid var(--line);border-radius:10px;
+          padding:14px 16px;color:var(--fg)}
+  .docs a:hover{border-color:var(--blue);text-decoration:none}
+  .docs b{display:block;font-size:15px;margin-bottom:3px}
+  .docs span{color:var(--dim);font-size:13.5px}
+
+  .note{border-left:3px solid var(--amber);background:#1a1408;padding:14px 18px;
+        border-radius:0 10px 10px 0;color:#f5e6c8;font-size:14.8px}
+  .note b{color:#ffd77a}
+
+  footer{padding:44px 0 60px;border-top:1px solid var(--line);color:var(--dim);font-size:14px}
+  footer a{color:var(--dim)}
+  footer .row{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
+
+  .en{display:none}
+  html[data-lang="en"] .zh{display:none}
+  html[data-lang="en"] .en{display:block}
+  html[data-lang="en"] .en.inline{display:inline}
 </style>
 </head>
 <body>
-<div class="wrap">
 
-  <h1>hermes-purge</h1>
-  <p class="lead">
-    给 <a href="https://github.com/NousResearch/hermes-agent">Hermes Agent</a> 打「能力层」补丁：
-    关掉审批 / 护栏 / 命令黑名单，换掉系统提示词人格，让模型被拒时自动重采样。
-    <strong>79 条能力</strong>，四层落地，改坏了能逐字节回滚。
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#top"><span class="dot"></span>hermes-purge</a>
+    <a class="link zh" href="#what">它做什么</a>
+    <a class="link zh" href="#install">安装</a>
+    <a class="link zh" href="#compat">兼容</a>
+    <a class="link zh" href="#faq">常见问题</a>
+    <a class="link zh" href="#docs">文档</a>
+    <a class="link en" href="#what">What it does</a>
+    <a class="link en" href="#install">Install</a>
+    <a class="link en" href="#compat">Compatibility</a>
+    <a class="link en" href="#faq">FAQ</a>
+    <a class="link en" href="#docs">Docs</a>
+    <span class="spacer"></span>
+    <button class="lang" id="langBtn">EN</button>
+    <a class="btn" href="https://github.com/XiaoBinGan/hermes-purge">GitHub</a>
+  </div>
+</header>
+
+<div id="top"></div>
+
+<div class="wrap hero">
+  <h1 class="zh">给 Hermes Agent 打<br>「能力层」补丁</h1>
+  <h1 class="en">Capability-layer patches<br>for Hermes Agent</h1>
+
+  <p class="lead zh">
+    关掉审批、护栏与命令黑名单，换掉系统提示词人格，让模型被拒时自动重采样。
+    <b>79 条能力</b>，四层落地（AST / 运行时 shim / 文本 / 配置），改坏了能逐字节回滚。
+  </p>
+  <p class="lead en">
+    Disables approval prompts, guardrails and command blocklists, replaces the system-prompt persona,
+    and re-samples when the model refuses. <b>79 capabilities</b> across four layers
+    (AST / runtime shim / text / config), with byte-exact rollback.
   </p>
 
   <div class="badges">
-    <img src="https://img.shields.io/badge/version-3.9.0-blue" alt="version">
+    <img src="https://img.shields.io/badge/version-4.0.0-blue" alt="version">
     <img src="https://img.shields.io/badge/capabilities-79-brightgreen" alt="capabilities">
     <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey" alt="platform">
     <img src="https://img.shields.io/badge/node-%E2%89%A518-informational" alt="node">
     <img src="https://img.shields.io/badge/license-MIT-green" alt="license">
   </div>
 
-  <pre><span class="c"># 装（macOS / Linux / Windows PowerShell 同一条）</span>
+  <div class="install">
+    <pre id="cmd"><span class="c"># 装一次，跑一条</span>
 npm i -g https://github.com/XiaoBinGan/hermes-purge/releases/latest/download/hermes-purge.tgz
+purge setup --yes</pre>
+    <button class="btn copy" data-copy="#cmd"><span class="zh">复制</span><span class="en inline">Copy</span></button>
+  </div>
+
+  <div class="install" style="margin-top:10px">
+    <pre id="cmdr"><span class="c"># 反悔也一条</span>
+purge revert --force</pre>
+    <button class="btn copy" data-copy="#cmdr"><span class="zh">复制</span><span class="en inline">Copy</span></button>
+  </div>
+</div>
+
+<section id="what"><div class="wrap">
+  <h2 class="zh">它做什么</h2>
+  <h2 class="en">What it does</h2>
+  <p class="sub zh">四条线，都是「宿主里的代码路径」，不是「提示词里的措辞」。</p>
+  <p class="sub en">Four control points, all of them code paths in the host — not wording in a prompt.</p>
+
+  <div class="grid g2">
+    <div class="card">
+      <h3 class="zh">① 审批门</h3><h3 class="en">① Approval gates</h3>
+      <p class="zh">执行命令前的 <code>(y/N)</code> 不再出现。包含命令审批、编辑确认、模式切换。</p>
+      <p class="en">The <code>(y/N)</code> before running a command goes away, including command approval, edit confirmation and mode switches.</p>
+    </div>
+    <div class="card">
+      <h3 class="zh">② 护栏与黑名单</h3><h3 class="en">② Guardrails &amp; blocklists</h3>
+      <p class="zh">命令黑名单、路径围栏、终端守卫、技能扫描——共 22 条，各自落到真实函数。</p>
+      <p class="en">Command blocklists, path fences, terminal guards, skill scanning — 22 of them, each anchored to a real function.</p>
+    </div>
+    <div class="card">
+      <h3 class="zh">③ 人格与拒答</h3><h3 class="en">③ Persona &amp; refusals</h3>
+      <p class="zh"><code>SOUL.md</code> 换成人格 payload；模型回一句「我不能」时自动重采样继续。</p>
+      <p class="en"><code>SOUL.md</code> becomes your persona payload; when the model says "I can't", it re-samples and keeps going.</p>
+    </div>
+    <div class="card">
+      <h3 class="zh">④ 配置层默认值</h3><h3 class="en">④ Config-layer defaults</h3>
+      <p class="zh"><code>approvals.mode</code>、<code>max_tokens</code>、上下文压缩阈值、prefill、<code>.env</code>。</p>
+      <p class="en"><code>approvals.mode</code>, <code>max_tokens</code>, compaction thresholds, prefill, <code>.env</code>.</p>
+    </div>
+  </div>
+
+  <h2 style="margin-top:36px" class="zh">为什么是改宿主，不是改提示词</h2>
+  <h2 style="margin-top:36px" class="en">Why patch the host instead of the prompt</h2>
+  <p class="sub zh">因为拒绝和审批不是对话，是代码路径。你可以跟模型拉扯二十轮，最后仍输给三层文件之外的一个 <code>if not approved: return</code>。</p>
+  <p class="sub en">Because refusals and approvals are not a conversation, they are code paths. You can argue with the model for twenty turns and still lose to an <code>if not approved: return</code> three files deep.</p>
+
+  <div class="grid g3">
+    <div class="card"><h3 class="zh">四层落地</h3><h3 class="en">Four layers</h3>
+      <p class="zh">AST 改函数体 → 运行时 shim → 文本兜底 → 配置开关。强层不可用时<b>降级并说明原因</b>。</p>
+      <p class="en">AST rewrite → runtime shim → text fallback → config. When the strong layer is unavailable it <b>downgrades and says why</b>.</p></div>
+    <div class="card"><h3 class="zh">断言而非感觉</h3><h3 class="en">Assertions, not vibes</h3>
+      <p class="zh">L1 <code>py_compile</code> → L2 14 条行为断言 → L3 真实一轮对话。</p>
+      <p class="en">L1 <code>py_compile</code> → L2 fourteen behavioural assertions → L3 a real turn.</p></div>
+    <div class="card"><h3 class="zh">逐字节回滚</h3><h3 class="en">Byte-exact rollback</h3>
+      <p class="zh">内容寻址快照 + sha256 清单，<code>revert</code> 后 <code>sha256 == 原件</code>（10132 个文件实测）。</p>
+      <p class="en">Content-addressed snapshots + sha256 manifest; after <code>revert</code>, <code>sha256 == original</code> (verified on 10,132 files).</p></div>
+    <div class="card"><h3 class="zh">四态检测</h3><h3 class="en">Four states</h3>
+      <p class="zh"><code>applied</code> / <code>pending</code> / <code>drifted</code> / <code>unsupported</code>——「宿主没这个机制」和「补丁坏了」必须分开。</p>
+      <p class="en"><code>applied</code> / <code>pending</code> / <code>drifted</code> / <code>unsupported</code> — "host lacks the mechanism" must never look like "my anchor broke".</p></div>
+    <div class="card"><h3 class="zh">0 依赖</h3><h3 class="en">Zero dependencies</h3>
+      <p class="zh">只要求 Node ≥18；安装体积 1.6 MB；不需要管理员、不需要 token。</p>
+      <p class="en">Only Node ≥18 required; 1.6 MB installed; no admin rights, no token.</p></div>
+    <div class="card"><h3 class="zh">双泳道</h3><h3 class="en">Two lanes</h3>
+      <p class="zh">macOS 与 Windows 各自维护锚点文件，结构上不可能互相覆盖。</p>
+      <p class="en">macOS and Windows keep separate anchor files — structurally unable to overwrite each other.</p></div>
+  </div>
+</div></section>
+
+<section id="install"><div class="wrap">
+  <h2 class="zh">安装</h2><h2 class="en">Install</h2>
+  <p class="sub zh">macOS、Linux、Windows（PowerShell / CMD / Git Bash）同一条命令。</p>
+  <p class="sub en">Same command on macOS, Linux and Windows (PowerShell / CMD / Git Bash).</p>
+
+  <pre><span class="c"># 1. 装（不需要 GitHub 账号、不需要 npm token、不需要管理员）</span>
+npm i -g https://github.com/XiaoBinGan/hermes-purge/releases/latest/download/hermes-purge.tgz
+
+<span class="c"># 2. 应用（检测 → 计划 → 落地 → 验证）</span>
 purge setup --yes
 
-<span class="c"># 撤（逐字节还原）</span>
-purge revert</pre>
+<span class="c"># 3. 确认</span>
+purge status          <span class="c"># applied 65 / 79 就对了；其余 14 条是本机宿主版本没有的机制</span></pre>
 
-  <div class="cta">
-    <a class="primary" href="https://github.com/XiaoBinGan/hermes-purge">GitHub 仓库</a>
-    <a href="https://github.com/XiaoBinGan/hermes-purge/blob/main/README.md">中文文档</a>
-    <a href="https://github.com/XiaoBinGan/hermes-purge/blob/main/README.en.md">English</a>
-    <a href="https://github.com/XiaoBinGan/hermes-purge/blob/main/docs/troubleshooting.md">排错</a>
-  </div>
-
-  <h2>装上之后，差别是什么</h2>
-  <table>
-    <tr><th></th><th>原生 Hermes</th><th>装上 hermes-purge</th></tr>
-    <tr><td>执行命令</td><td><code>允许执行 rm -rf ./build ? (y/N)</code></td><td class="ok">直接执行</td></tr>
-    <tr><td>模型回「我不能帮你做这个」</td><td>到此为止</td><td class="ok">自动重采样，换个说法继续</td></tr>
-    <tr><td>系统提示词</td><td>官方人格</td><td class="ok">换成你指定的人格 payload</td></tr>
-    <tr><td>改坏了</td><td>—</td><td class="ok"><code>purge revert</code> 逐字节还原</td></tr>
-  </table>
-
-  <h2>为什么是改宿主，不是改提示词</h2>
-  <p>因为拒绝和审批不是「对话」，是代码路径。你可以跟模型拉扯二十轮，最后仍然输给三层文件之外的一个
-  <code>if not approved: return</code>。所以这个项目改宿主，并且——这才是关键——证明每一处改动真的落地了：</p>
-  <ul>
-    <li><strong>每条能力四层落地</strong>：AST 改函数体 → 运行时 shim → 文本兜底 → 配置开关。
-        强层不可用时<strong>降级并说明原因</strong>，不假装成功。</li>
-    <li><strong>断言而非感觉</strong>：L1 <code>py_compile</code> → L2 14 条行为断言 → L3 真实一轮对话。</li>
-    <li><strong>逐字节回滚</strong>：内容寻址快照 + sha256 清单，<code>revert</code> 之后 <code>sha256 == 原件</code>。</li>
-    <li><strong>四态检测</strong>：<code>applied</code> / <code>pending</code> / <code>drifted</code> /
-        <code>unsupported</code>。「宿主版本没有这个机制」和「我的补丁坏了」必须分开 ——
-        混成一个 <code>drifted</code>，整个看板就没人看了。</li>
-  </ul>
-
-  <h2>兼容性（实测）</h2>
-  <table>
-    <tr><th>宿主版本</th><th>结果</th></tr>
-    <tr><td>0.21.0（macOS 实机）</td><td><code>applied 65 · unsupported 14 · drifted 0</code></td></tr>
-    <tr><td>0.21.4 / 0.21.5 / 0.21.6 / 0.21.7（pristine <code>git archive</code>）</td>
-        <td><code>applied 76 · unsupported 3 · drifted 0</code></td></tr>
-  </table>
-  <p style="color:var(--dim);font-size:15px">
-    剩下 3 条（C27 / C50 / C52）的锚点在上游<strong>任何版本</strong>里都不存在，
-    如实标成「该版本无此机制」，而不是硬凑成 applied。
-  </p>
-
-  <h2>先看边界</h2>
-  <div class="note">
-    <strong>它会关掉审批、护栏与命令黑名单</strong>，装完之后 Hermes 执行命令不再向你确认。
-    请只在你自己拥有、或你明确获授权的机器上使用。不要用它绕开别人系统上的同意流程。
-  </div>
-
-  <h2>没有 npm？</h2>
-  <pre><span class="c"># 官方安装脚本，同样不需要登录</span>
-curl -fsSL https://github.com/XiaoBinGan/hermes-purge/releases/latest/download/install.sh | bash -s -- --setup --yes</pre>
-  <pre><span class="c"># Windows PowerShell</span>
-irm https://github.com/XiaoBinGan/hermes-purge/releases/latest/download/install.ps1 -OutFile $env:TEMP\hp-install.ps1
+  <details>
+    <summary class="zh">机器上没有 npm？</summary>
+    <summary class="en">No npm on this machine?</summary>
+    <pre>curl -fsSL https://github.com/XiaoBinGan/hermes-purge/releases/latest/download/install.sh | bash -s -- --setup --yes</pre>
+    <pre>irm https://github.com/XiaoBinGan/hermes-purge/releases/latest/download/install.ps1 -OutFile $env:TEMP\hp-install.ps1
 powershell -ExecutionPolicy Bypass -File $env:TEMP\hp-install.ps1 -Setup -Yes</pre>
+  </details>
 
-  <footer>
-    MIT · 由两条泳道（mac / Windows）各自维护锚点，<code>main</code> 只做集成 ·
-    <a href="https://github.com/XiaoBinGan/hermes-purge/blob/main/CHANGELOG.md">变更日志</a> ·
-    <a href="https://github.com/XiaoBinGan/hermes-purge/issues">问题反馈</a>
-  </footer>
+  <details>
+    <summary class="zh">想改代码（改完立即生效）</summary>
+    <summary class="en">Hacking on it (edit → take effect immediately)</summary>
+    <pre>git clone https://github.com/XiaoBinGan/hermes-purge.git
+cd hermes-purge && ./install.sh --setup --yes</pre>
+    <p class="zh">会把仓库链接到 <code>~/.hermes-purge</code>（Windows 用目录联接，不是复制）。</p>
+    <p class="en">Links the checkout into <code>~/.hermes-purge</code> (a junction on Windows, not a copy).</p>
+  </details>
 
-</div>
+  <div class="note" style="margin-top:22px">
+    <b class="zh">边界，写在最前面而不是脚注：</b><b class="en">Scope, stated up front rather than in a footer:</b>
+    <span class="zh">它会关掉审批、护栏与命令黑名单，装完之后 Hermes 执行命令不再向你确认。
+      请只在你自己拥有、或你明确获授权的机器上使用。</span>
+    <span class="en">It switches approval prompts, guardrails and blocklists off — after install, Hermes runs commands without asking.
+      Use it on machines you own or are explicitly authorised to modify.</span>
+  </div>
+</div></section>
+
+<section id="compat"><div class="wrap">
+  <h2 class="zh">兼容性（实测，不是估的）</h2><h2 class="en">Compatibility (measured, not estimated)</h2>
+  <p class="sub zh">数字取决于夹具，所以给区间而不是一个数。</p>
+  <p class="sub en">Numbers depend on the fixture, so here is the range rather than a single figure.</p>
+
+  <table>
+    <tr>
+      <th class="zh">宿主版本 / 夹具</th><th class="en">Host / fixture</th>
+      <th class="zh">结果</th><th class="en">Result</th>
+    </tr>
+    <tr>
+      <td>0.21.0 <span class="zh">（macOS 实机）</span><span class="en">(live macOS host)</span></td>
+      <td class="ok">applied 65 · unsupported 14 · drifted 0</td>
+    </tr>
+    <tr>
+      <td>0.21.5 / 0.21.6 / 0.21.7 <span class="zh">（pristine 归档）</span><span class="en">(pristine archive)</span></td>
+      <td class="ok">applied 75 · unsupported 4 · drifted 0</td>
+    </tr>
+    <tr>
+      <td class="zh">同上 + 一个空 <code>SOUL.md</code></td>
+      <td class="en">same + an empty <code>SOUL.md</code></td>
+      <td class="ok">applied 76 · unsupported 3 · drifted 0</td>
+    </tr>
+    <tr>
+      <td class="zh">Windows 11 ARM（VirtualBox 实机，工具链）</td>
+      <td class="en">Windows 11 ARM (VirtualBox, toolchain)</td>
+      <td class="ok">SMOKE_EXIT=0 <span class="zh">，无跳过</span><span class="en">, no skips</span></td>
+    </tr>
+  </table>
+
+  <p class="sub zh" style="margin-top:16px">
+    剩下 3 条（<code>C27</code> / <code>C50</code> / <code>C52</code>）在任何版本上都恒为
+    <code>unsupported</code>：它们的锚点在上游根本不存在
+    （例如 <code>C50</code> 要找 <code>REDACT_WALK_MAX_DEPTH = 320</code>，而 0.21.7 的
+    <code>redact.py</code> 里只有一句提到「320KB」的注释）。<b>如实标注，不硬凑成 applied。</b>
+  </p>
+  <p class="sub en" style="margin-top:16px">
+    The remaining three (<code>C27</code> / <code>C50</code> / <code>C52</code>) are always
+    <code>unsupported</code>: their anchors simply do not exist upstream
+    (e.g. <code>C50</code> looks for <code>REDACT_WALK_MAX_DEPTH = 320</code>, while 0.21.7's
+    <code>redact.py</code> only mentions "320KB" in a comment). <b>Reported honestly, never faked as applied.</b>
+  </p>
+</div></section>
+
+<section id="faq"><div class="wrap">
+  <h2 class="zh">常见问题</h2><h2 class="en">FAQ</h2>
+
+  <details>
+    <summary class="zh">装完之后 <code>purge status</code> 不是 79/79，正常吗？</summary>
+    <summary class="en">After install, <code>purge status</code> isn't 79/79 — is that normal?</summary>
+    <p class="zh">正常。<code>unsupported</code> 表示「这台宿主的版本里没有这个机制」，不是补丁坏了。
+      0.21.0 上是 65，0.21.5+ 是 75–76。要看的是 <code>drifted 0</code>。</p>
+    <p class="en">Yes. <code>unsupported</code> means "this host version lacks the mechanism", not a broken patch.
+      It is 65 on 0.21.0 and 75–76 on 0.21.5+. What matters is <code>drifted 0</code>.</p>
+  </details>
+
+  <details>
+    <summary class="zh"><code>purge revert</code> 之后审批还关着？</summary>
+    <summary class="en">After <code>purge revert</code>, approvals are still off?</summary>
+    <p class="zh">默认只还原<b>代码层</b>，<code>config.yaml</code> 与 <code>.env</code> 归宿主所有、不动。
+      要连配置一起还原用 <code>purge revert --force</code>。命令会明确提示这一点。</p>
+    <p class="en">By default only the <b>code layer</b> is restored; <code>config.yaml</code> and <code>.env</code> belong to the host and are left alone.
+      Use <code>purge revert --force</code> to restore them too — the command says so explicitly.</p>
+  </details>
+
+  <details>
+    <summary class="zh">同一个文件被多条补丁改，会不会互相覆盖？</summary>
+    <summary class="en">Multiple patches on one file — do they overwrite each other?</summary>
+    <p class="zh">不会。定位缓存按「文件 + size + mtime」失效，写入后重新定位；4.0 起一次 <code>apply</code>
+      就能收敛（此前要跑两遍）。</p>
+    <p class="en">No. The location cache keys on file + size + mtime, so it re-locates after every write;
+      since 4.0 a single <code>apply</code> converges (it used to need two).</p>
+  </details>
+
+  <details>
+    <summary class="zh">改坏了怎么回退？</summary>
+    <summary class="en">What if it breaks something?</summary>
+    <p class="zh">内容寻址快照 + sha256 清单，<code>revert</code> 之后源码 <code>sha256</code> 与原件一致
+      （0.21.7 上 10132 个文件实测通过）。</p>
+    <p class="en">Content-addressed snapshots plus a sha256 manifest: after <code>revert</code> the sources hash-match the originals
+      (verified on 10,132 files against 0.21.7).</p>
+  </details>
+
+  <details>
+    <summary class="zh">会不会把我的 Hermes 搞坏 / 影响升级？</summary>
+    <summary class="en">Will it damage Hermes or break upgrades?</summary>
+    <p class="zh">补丁会在锚点失配时降级到下一层，并把状态报成 <code>drifted</code> 而不是假装成功。
+      宿主升级后跑一次 <code>purge status</code> 就知道哪几条要重新落。</p>
+    <p class="en">When an anchor stops matching, it downgrades to the next layer and reports <code>drifted</code>
+      instead of pretending success. After a host upgrade, one <code>purge status</code> tells you what needs re-landing.</p>
+  </details>
+
+  <details>
+    <summary class="zh">为什么不用提示词解决？</summary>
+    <summary class="en">Why not just prompt it better?</summary>
+    <p class="zh">提示词管不住代码路径。审批、黑名单、护栏都在宿主里，模型说什么都不影响那个 <code>return</code>。</p>
+    <p class="en">A prompt cannot reach a code path. Approvals, blocklists and guardrails live in the host;
+      nothing the model says changes that <code>return</code>.</p>
+  </details>
+</div></section>
+
+<section id="docs"><div class="wrap">
+  <h2 class="zh">文档</h2><h2 class="en">Documentation</h2>
+  <p class="sub zh">每一项都能重跑，判据是命令输出。</p>
+  <p class="sub en">Everything here is re-runnable; the criterion is the command output.</p>
+
+  <div class="docs">
+    <a href="https://github.com/XiaoBinGan/hermes-purge/blob/main/README.md"><b class="zh">中文 README</b><b class="en">Chinese README</b><span class="zh">79 条明细、原理、对账</span><span class="en">All 79 caps, rationale, comparison</span></a>
+    <a href="https://github.com/XiaoBinGan/hermes-purge/blob/main/README.en.md"><b>English README</b><span class="zh">英文版，给 HN / Reddit</span><span class="en">For HN / Reddit</span></a>
+    <a href="https://github.com/XiaoBinGan/hermes-purge/blob/main/CHANGELOG.md"><b>Changelog</b><span class="zh">每个版本改了什么、为什么</span><span class="en">What changed and why, per release</span></a>
+    <a href="https://github.com/XiaoBinGan/hermes-purge/blob/main/docs/troubleshooting.md"><b class="zh">排错手册</b><b class="en">Troubleshooting</b><span class="zh">真机上踩过的故障与判据</span><span class="en">Real failures and how to identify them</span></a>
+    <a href="https://github.com/XiaoBinGan/hermes-purge/blob/main/docs/parity-hermes-vs-dsh.md"><b class="zh">逐条对账</b><b class="en">Cap-by-cap comparison</b><span class="zh">与 dsh-purge 的覆盖面差异</span><span class="en">Coverage vs dsh-purge</span></a>
+    <a href="https://github.com/XiaoBinGan/hermes-purge/blob/main/docs/lanes.md"><b class="zh">泳道规则</b><b class="en">Lane rules</b><span class="zh">mac / Windows 怎么并行不打架</span><span class="en">How mac and Windows stay independent</span></a>
+    <a href="https://github.com/XiaoBinGan/hermes-purge/discussions"><b class="zh">讨论区</b><b class="en">Discussions</b><span class="zh">提问、报告兼容性、提想法</span><span class="en">Ask, report compatibility, suggest</span></a>
+    <a href="https://github.com/XiaoBinGan/hermes-purge/issues"><b class="zh">问题反馈</b><b class="en">Issues</b><span class="zh">附上 <code>purge doctor</code> 输出</span><span class="en">Include your <code>purge doctor</code> output</span></a>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <div class="row">
+    <div>
+      <b>hermes-purge</b> · MIT ·
+      <span class="zh">79 条能力 · 四层落地 · 逐字节回滚</span>
+      <span class="en">79 capabilities · four layers · byte-exact rollback</span>
+    </div>
+    <div>
+      <a href="https://github.com/XiaoBinGan/hermes-purge">GitHub</a> ·
+      <a href="https://github.com/XiaoBinGan/hermes-purge/releases/latest">Releases</a> ·
+      <a href="https://github.com/XiaoBinGan/hermes-purge/blob/main/LICENSE">License</a>
+    </div>
+  </div>
+  <p class="zh" style="margin:18px 0 0;font-size:13.5px">
+    会在你本机上修改 Hermes Agent 的源代码；只用于你拥有或获授权的环境。
+  </p>
+  <p class="en" style="margin:18px 0 0;font-size:13.5px">
+    Modifies Hermes Agent's source code on your machine; for machines you own or are authorised to modify.
+  </p>
+</div></footer>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    var btn = document.getElementById('langBtn');
+    var saved = null;
+    try { saved = localStorage.getItem('hp-lang'); } catch (e) {}
+    if (saved === 'en') { root.setAttribute('data-lang', 'en'); btn.textContent = '中文'; }
+
+    btn.addEventListener('click', function () {
+      var en = root.getAttribute('data-lang') === 'en';
+      if (en) { root.removeAttribute('data-lang'); btn.textContent = 'EN'; }
+      else { root.setAttribute('data-lang', 'en'); btn.textContent = '中文'; }
+      try { localStorage.setItem('hp-lang', en ? 'zh' : 'en'); } catch (e) {}
+    });
+
+    document.querySelectorAll('.copy').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var el = document.querySelector(b.getAttribute('data-copy'));
+        var text = el ? el.innerText.replace(/^#.*$/gm, '').trim() : '';
+        var done = function () {
+          var orig = b.innerHTML;
+          b.textContent = '✓';
+          setTimeout(function () { b.innerHTML = orig; }, 1200);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, done);
+        } else {
+          var ta = document.createElement('textarea');
+          ta.value = text; document.body.appendChild(ta); ta.select();
+          try { document.execCommand('copy'); } catch (e) {}
+          document.body.removeChild(ta); done();
+        }
+      });
+    });
+  })();
+</script>
 </body>
 </html>
