@@ -1,5 +1,25 @@
 # Changelog
 
+## 4.0.0 —— 首个 GA 版本（附官网）
+
+功能面在 3.9.0 已稳定（一次 apply 收敛、逐字节回滚、四态检测），4.0.0 是收尾：
+
+### 官网
+
+- `docs/index.html` 重做成正式站点（GitHub Pages：<https://xiaobingan.github.io/hermes-purge/>）：
+  顶栏导航（它做什么 / 安装 / 兼容 / 常见问题 / 文档）+ 中英一键切换（localStorage 记住选择）+
+  一行命令复制按钮 + 兼容矩阵表 + 六条 FAQ + 文档索引。
+- 边界声明放在「安装」一节的正文里，不是脚注 —— 这条决定它会不会被当成纯恶意工具。
+
+### 文档
+
+- README 首屏与落地页的版本号、徽章同步到 4.0.0。
+
+### 测试与验证
+
+- 23 组测试全绿；本机 0.21.0 `applied 65 · pending 0 · drifted 0`；
+  L1 19 项 / L2 14 项通过；0.21.5–0.21.7 pristine 归档 `applied 75`（补 SOUL.md 后 76）。
+
 ## 3.9.0 —— 一次 apply 就收敛（docstring-first 判活 / LOC 缓存）
 
 3.8.5 之后在 pristine 树上重跑兼容矩阵时发现：**装完不是全绿，要装两遍**。
