@@ -4,7 +4,7 @@
 
 <h1 align="center">hermes-purge</h1>
 
-<sub>**Türkçe** · [简体中文](../../README.md) · [English](../../README.en.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md) · [Italiano](README.it.md) · [Türkçe](README.tr.md) · [Polski](README.pl.md) · [العربية](README.ar.md) · [हिन्दी](README.hi.md) · [Tiếng Việt](README.vi.md)</sub>
+<sub>[English](../../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md) · [Italiano](README.it.md) · **Türkçe** · [Polski](README.pl.md) · [العربية](README.ar.md) · [हिन्दी](README.hi.md) · [Tiếng Việt](README.vi.md)</sub>
 
 <p align="center"><b>Hermes Agent için yetenek katmanı yamaları: onay istemlerini, koruma çitlerini ve komut kara listelerini kapatır, sistem istemi kişiliğini değiştirir ve model reddettiğinde yeniden örnekler. 79 yetenek, dört uygulama katmanı, bayt bayt geri alma. Kurmak için tek komut, geri almak için tek komut.</b></p>
 

@@ -4,7 +4,7 @@
 
 <h1 align="center">hermes-purge</h1>
 
-<sub>**Français** · [简体中文](../../README.md) · [English](../../README.en.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md) · [Italiano](README.it.md) · [Türkçe](README.tr.md) · [Polski](README.pl.md) · [العربية](README.ar.md) · [हिन्दी](README.hi.md) · [Tiếng Việt](README.vi.md)</sub>
+<sub>[English](../../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · **Français** · [Deutsch](README.de.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md) · [Italiano](README.it.md) · [Türkçe](README.tr.md) · [Polski](README.pl.md) · [العربية](README.ar.md) · [हिन्दी](README.hi.md) · [Tiếng Việt](README.vi.md)</sub>
 
 <p align="center"><b>Correctifs de couche de capacités pour Hermes Agent : désactive les demandes d'approbation, les garde-fous et les listes de commandes bloquées, remplace la persona du prompt système et rééchantillonne quand le modèle refuse. 79 capacités, quatre couches d'implémentation, retour arrière octet par octet. Une commande pour installer, une pour annuler.</b></p>
 
