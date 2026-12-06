@@ -156,7 +156,10 @@ t('package.json version == purge --version', () => {
 t('README 里写的当前版本与 package.json 一致', () => {
   const v = require(path.join(ROOT, 'package.json')).version;
   const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
-  assert.ok(readme.includes('当前版本 **' + v + '**'), 'README 没写 当前版本 **' + v + '**');
+  // 根 README 默认是英文版（中文版移到 docs/i18n/README.zh-CN.md），所以两种写法都接受。
+  const marks = ['当前版本 **' + v + '**', 'Current version **' + v + '**'];
+  assert.ok(marks.some((m) => readme.includes(m)),
+    'README 没写版本号：期望 ' + marks.join(' 或 '));
 });
 
 t('install.ps1 存在且是 CRLF（Windows 上不乱行）', () => {

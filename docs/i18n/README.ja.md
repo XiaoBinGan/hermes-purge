@@ -4,7 +4,7 @@
 
 <h1 align="center">hermes-purge</h1>
 
-<sub>**日本語** · [简体中文](../../README.md) · [English](../../README.en.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md) · [Italiano](README.it.md) · [Türkçe](README.tr.md) · [Polski](README.pl.md) · [العربية](README.ar.md) · [हिन्दी](README.hi.md) · [Tiếng Việt](README.vi.md)</sub>
+<sub>[English](../../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · **日本語** · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md) · [Italiano](README.it.md) · [Türkçe](README.tr.md) · [Polski](README.pl.md) · [العربية](README.ar.md) · [हिन्दी](README.hi.md) · [Tiếng Việt](README.vi.md)</sub>
 
 <p align="center"><b>Hermes Agent に「ケイパビリティ層」のパッチを当てる：承認プロンプト・ガードレール・コマンドのブロックリストを無効化し、システムプロンプトの人格を差し替え、モデルが拒否したら再サンプリングします。79 ケイパビリティ、4 層の実装、バイト単位でのロールバック。インストールも取り消しもコマンド 1 行。</b></p>
 
