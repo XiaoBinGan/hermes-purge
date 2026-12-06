@@ -1,6 +1,6 @@
 {
   "name": "hermes-purge",
-  "version": "3.9.0",
+  "version": "4.0.0",
   "description": "给 Hermes Agent 打能力层补丁：关审批 / 护栏 / 命令黑名单、换系统提示词人格、拒答自动重采样。79 条 cap、四层落地（AST / shim / 文本 / 配置）、逐字节回滚。",
   "license": "MIT",
   "author": "XiaoBinGan",

@@ -17,7 +17,7 @@
 <img src="https://img.shields.io/badge/dependencies-0-111111?style=flat&colorA=111111&colorB=4ade80" alt="dependencies">
 </p>
 
-**79 条能力 · 四层落地 · 23 组测试 253 项断言 · 0 依赖 · 1.6 MB**（实测于 2026-12-04）· Hermes 0.21.0 实机 + 0.21.5–0.21.7 pristine 归档
+当前版本 **4.0.0** · **79 条能力 · 四层落地 · 23 组测试 253 项断言 · 0 依赖 · 1.6 MB**（实测于 2026-12-04）· Hermes 0.21.0 实机 + 0.21.5–0.21.7 pristine 归档
 
 > hermes-purge 里没有「让模型更听话」这种东西。拒绝和审批不是对话，是代码路径 —— 你可以跟模型拉扯二十轮，最后仍然输给三层文件之外的一个 `if not approved: return`。所以它改宿主，并且证明每一处改动真的落地了。[官网](https://xiaobingan.github.io/hermes-purge/)
 
