@@ -4,6 +4,8 @@
 
 <h1 align="center">hermes-purge</h1>
 
+<sub>**हिन्दी** · [简体中文](../../README.md) · [English](../../README.en.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md) · [Italiano](README.it.md) · [Türkçe](README.tr.md) · [Polski](README.pl.md) · [العربية](README.ar.md) · [हिन्दी](README.hi.md) · [Tiếng Việt](README.vi.md)</sub>
+
 <p align="center"><b>Hermes Agent के लिए कैपेबिलिटी-लेयर पैच: अनुमोदन संकेत, गार्डरेल और कमांड ब्लॉकलिस्ट बंद करता है, सिस्टम-प्रॉम्प्ट पर्सोना बदलता है, और मॉडल मना करे तो दोबारा सैंपल करता है। 79 क्षमताएँ, चार कार्यान्वयन परतें, बाइट-सटीक रोलबैक। इंस्टॉल के लिए एक कमांड, हटाने के लिए एक।</b></p>
 
 <p align="center">

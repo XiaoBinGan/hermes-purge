@@ -4,6 +4,8 @@
 
 <h1 align="center">hermes-purge</h1>
 
+<sub>**Русский** · [简体中文](../../README.md) · [English](../../README.en.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md) · [Italiano](README.it.md) · [Türkçe](README.tr.md) · [Polski](README.pl.md) · [العربية](README.ar.md) · [हिन्दी](README.hi.md) · [Tiếng Việt](README.vi.md)</sub>
+
 <p align="center"><b>Патчи уровня возможностей для Hermes Agent: отключает запросы подтверждения, ограждения и чёрные списки команд, заменяет персону системного промпта и повторно сэмплирует, когда модель отказывается. 79 возможностей, четыре слоя реализации, побайтовый откат. Одна команда — установка, одна — отмена.</b></p>
 
 <p align="center">

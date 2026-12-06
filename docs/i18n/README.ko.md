@@ -4,6 +4,8 @@
 
 <h1 align="center">hermes-purge</h1>
 
+<sub>**한국어** · [简体中文](../../README.md) · [English](../../README.en.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md) · [Italiano](README.it.md) · [Türkçe](README.tr.md) · [Polski](README.pl.md) · [العربية](README.ar.md) · [हिन्दी](README.hi.md) · [Tiếng Việt](README.vi.md)</sub>
+
 <p align="center"><b>Hermes Agent에 「역량 계층」 패치 적용: 승인 프롬프트·가드레일·명령 블록리스트를 끄고, 시스템 프롬프트 페르소나를 교체하며, 모델이 거부하면 자동으로 재샘플링합니다. 79개 역량, 4개 구현 계층, 바이트 단위 롤백. 설치도 취소도 명령 한 줄.</b></p>
 
 <p align="center">

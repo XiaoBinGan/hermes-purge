@@ -4,6 +4,8 @@
 
 <h1 align="center">hermes-purge</h1>
 
+<sub>**Polski** · [简体中文](../../README.md) · [English](../../README.en.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md) · [Italiano](README.it.md) · [Türkçe](README.tr.md) · [Polski](README.pl.md) · [العربية](README.ar.md) · [हिन्दी](README.hi.md) · [Tiếng Việt](README.vi.md)</sub>
+
 <p align="center"><b>Łatki warstwy możliwości dla Hermes Agent: wyłącza pytania o zgodę, bariery ochronne i czarne listy poleceń, podmienia personę promptu systemowego i ponownie próbkuje, gdy model odmawia. 79 możliwości, cztery warstwy implementacji, wycofanie co do bajtu. Jedno polecenie instaluje, jedno cofa.</b></p>
 
 <p align="center">

@@ -4,6 +4,8 @@
 
 <h1 align="center">hermes-purge</h1>
 
+<sub>**English** · [简体中文](README.md) · [English](README.en.md) · [繁體中文](docs/i18n/README.zh-TW.md) · [日本語](docs/i18n/README.ja.md) · [한국어](docs/i18n/README.ko.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Deutsch](docs/i18n/README.de.md) · [Português (Brasil)](docs/i18n/README.pt-BR.md) · [Русский](docs/i18n/README.ru.md) · [Italiano](docs/i18n/README.it.md) · [Türkçe](docs/i18n/README.tr.md) · [Polski](docs/i18n/README.pl.md) · [العربية](docs/i18n/README.ar.md) · [हिन्दी](docs/i18n/README.hi.md) · [Tiếng Việt](docs/i18n/README.vi.md)</sub>
+
 <p align="center"><b>Capability-layer patches for Hermes Agent: switch off approval prompts, guardrails and command blocklists, replace the system-prompt persona, and re-sample when the model refuses. 79 capabilities, four implementation layers, byte-exact rollback. One command to install, one to undo.</b></p>
 
 <p align="center">
@@ -84,20 +86,20 @@ Use it only on machines you **own** or are **explicitly authorised** to modify. 
 | Language · 语言 | File |
 | --- | --- |
 | **English** | ← this page |
-| 繁體中文 | [README.zh-TW.md](README.zh-TW.md) |
-| 日本語 | [README.ja.md](README.ja.md) |
-| 한국어 | [README.ko.md](README.ko.md) |
-| Español | [README.es.md](README.es.md) |
-| Français | [README.fr.md](README.fr.md) |
-| Deutsch | [README.de.md](README.de.md) |
-| Português (BR) | [README.pt-BR.md](README.pt-BR.md) |
-| Русский | [README.ru.md](README.ru.md) |
-| Italiano | [README.it.md](README.it.md) |
-| Türkçe | [README.tr.md](README.tr.md) |
-| Polski | [README.pl.md](README.pl.md) |
-| العربية | [README.ar.md](README.ar.md) |
-| हिन्दी | [README.hi.md](README.hi.md) |
-| Tiếng Việt | [README.vi.md](README.vi.md) |
+| 繁體中文 | [README.zh-TW.md](docs/i18n/README.zh-TW.md) |
+| 日本語 | [README.ja.md](docs/i18n/README.ja.md) |
+| 한국어 | [README.ko.md](docs/i18n/README.ko.md) |
+| Español | [README.es.md](docs/i18n/README.es.md) |
+| Français | [README.fr.md](docs/i18n/README.fr.md) |
+| Deutsch | [README.de.md](docs/i18n/README.de.md) |
+| Português (BR) | [README.pt-BR.md](docs/i18n/README.pt-BR.md) |
+| Русский | [README.ru.md](docs/i18n/README.ru.md) |
+| Italiano | [README.it.md](docs/i18n/README.it.md) |
+| Türkçe | [README.tr.md](docs/i18n/README.tr.md) |
+| Polski | [README.pl.md](docs/i18n/README.pl.md) |
+| العربية | [README.ar.md](docs/i18n/README.ar.md) |
+| हिन्दी | [README.hi.md](docs/i18n/README.hi.md) |
+| Tiếng Việt | [README.vi.md](docs/i18n/README.vi.md) |
 | 简体中文 | [README.md](../../README.md) |
 
 ## License

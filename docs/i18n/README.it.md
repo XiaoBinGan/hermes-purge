@@ -4,6 +4,8 @@
 
 <h1 align="center">hermes-purge</h1>
 
+<sub>**Italiano** · [简体中文](../../README.md) · [English](../../README.en.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md) · [Italiano](README.it.md) · [Türkçe](README.tr.md) · [Polski](README.pl.md) · [العربية](README.ar.md) · [हिन्दी](README.hi.md) · [Tiếng Việt](README.vi.md)</sub>
+
 <p align="center"><b>Patch di livello capacità per Hermes Agent: disattiva richieste di approvazione, guardrail e liste di comandi bloccati, sostituisce la persona del prompt di sistema e ricampiona quando il modello rifiuta. 79 capacità, quattro livelli di implementazione, rollback byte per byte. Un comando per installare, uno per annullare.</b></p>
 
 <p align="center">

@@ -1,183 +1,209 @@
-<p align="center">
-  <img src="docs/social-preview.png" width="420" alt="hermes-purge">
-</p>
+<div align="center">
 
-<h1 align="center">hermes-purge</h1>
+<img src="docs/social-preview.png" alt="hermes-purge" width="420">
 
-<p align="center"><b>给 Hermes Agent 打「能力层」补丁：关掉审批、护栏与命令黑名单，换掉系统提示词人格，让模型被拒时自动重采样。79 条能力，四层落地，改坏了能逐字节回滚。一条命令安装，一条命令撤销。</b></p>
+# hermes-purge
 
-<p align="center">
-<a href="https://github.com/XiaoBinGan/hermes-purge/releases/latest"><img src="https://img.shields.io/github/v/release/XiaoBinGan/hermes-purge?style=flat&colorA=111111&colorB=4ade80&label=release" alt="release"></a>
-<a href="https://github.com/XiaoBinGan/hermes-purge/stargazers"><img src="https://img.shields.io/github/stars/XiaoBinGan/hermes-purge?style=flat&colorA=111111&colorB=4ade80&label=stars" alt="GitHub stars"></a>
-<a href="https://github.com/XiaoBinGan/hermes-purge/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-111111?style=flat&colorA=111111&colorB=4ade80" alt="MIT license"></a>
-<a href="https://xiaobingan.github.io/hermes-purge/"><img src="https://img.shields.io/badge/site-live-111111?style=flat&colorA=111111&colorB=4ade80" alt="website"></a>
-<a href="https://github.com/XiaoBinGan/hermes-purge/discussions"><img src="https://img.shields.io/badge/discussions-open-111111?style=flat&colorA=111111&colorB=4ade80" alt="Discussions"></a>
-<img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-111111?style=flat&colorA=111111&colorB=4ade80" alt="platforms">
-<img src="https://img.shields.io/badge/node-%E2%89%A518-111111?style=flat&colorA=111111&colorB=4ade80" alt="node">
-<img src="https://img.shields.io/badge/dependencies-0-111111?style=flat&colorA=111111&colorB=4ade80" alt="dependencies">
-</p>
+**看见一个被拦住的请求，想知道它到底卡在哪一行代码上。**
 
-当前版本 **4.0.0** · **79 条能力 · 四层落地 · 23 组测试 253 项断言 · 0 依赖 · 1.6 MB**（实测于 2026-12-04）· Hermes 0.21.0 实机 + 0.21.5–0.21.7 pristine 归档
+让 Hermes Agent 自己回答你：哪一层审批拦了它、哪个黑名单命中了、系统提示词在哪被换掉。<br />
+然后把这些拦截点一条条改掉，改完证明给你看——不是「应该生效了」，是 `drifted 0`。
 
-> hermes-purge 里没有「让模型更听话」这种东西。拒绝和审批不是对话，是代码路径 —— 你可以跟模型拉扯二十轮，最后仍然输给三层文件之外的一个 `if not approved: return`。所以它改宿主，并且证明每一处改动真的落地了。[官网](https://xiaobingan.github.io/hermes-purge/)
+[![GitHub stars](https://img.shields.io/github/stars/XiaoBinGan/hermes-purge?style=flat-square&logo=github)](https://github.com/XiaoBinGan/hermes-purge/stargazers)
+[![Release](https://img.shields.io/github/v/release/XiaoBinGan/hermes-purge?style=flat-square&label=release)](https://github.com/XiaoBinGan/hermes-purge/releases/latest)
+[![MIT license](https://img.shields.io/badge/license-MIT-f4c430?style=flat-square)](LICENSE)
+[![Website](https://img.shields.io/badge/site-live-111111?style=flat-square)](https://xiaobingan.github.io/hermes-purge/)
+[![macOS](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-111111?style=flat-square)]()
+[![Dependencies](https://img.shields.io/badge/dependencies-0-111111?style=flat-square)]()
 
-<p align="center">
-  <img src="docs/social-preview.png" width="880" alt="hermes-purge：79 条能力，四层落地，逐字节回滚">
-</p>
+<sub>**简体中文** · [English](README.en.md) · [繁體中文](docs/i18n/README.zh-TW.md) · [日本語](docs/i18n/README.ja.md) · [한국어](docs/i18n/README.ko.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Deutsch](docs/i18n/README.de.md) · [Português (Brasil)](docs/i18n/README.pt-BR.md) · [Русский](docs/i18n/README.ru.md) · [Italiano](docs/i18n/README.it.md) · [Türkçe](docs/i18n/README.tr.md) · [Polski](docs/i18n/README.pl.md) · [العربية](docs/i18n/README.ar.md) · [हिन्दी](docs/i18n/README.hi.md) · [Tiếng Việt](docs/i18n/README.vi.md)</sub>
 
-**目录：** [为什么](#为什么) · [安装](#安装) · [试一下](#试一下) · [实测](#实测) · [工作原理](#工作原理) · [兼容矩阵](#兼容矩阵) · [命令](#命令) · [安全与隐私](#安全与隐私) · [语言](#语言) · [许可](#许可) · [社区](#社区)
+<a href="https://xiaobingan.github.io/hermes-purge/"><img alt="开始用" src="https://img.shields.io/badge/%E5%BC%80%E5%A7%8B%E7%94%A8-4493F8?style=for-the-badge" height="40"></a> <a href="https://github.com/XiaoBinGan/hermes-purge/discussions"><img alt="Discussions" src="https://img.shields.io/badge/Discussions-5865F2?style=for-the-badge" height="40"></a> <a href="https://github.com/XiaoBinGan/hermes-purge/releases/latest"><img alt="下载" src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-000000?style=for-the-badge" height="40"></a>
 
-## 为什么
+<br />
 
-模型改代码早就便宜了，难的是改完之后那句：**还是同一个东西吗？** 同样的输出、同样的报错、同样的边界。
+<img src="docs/social-preview.png" alt="hermes-purge：79 条能力、四层落地、逐字节回滚" width="960" />
 
-- **「做完了」等于行为一致，不是「能跑」。** `purge status` 逐条报 `applied` / `pending` / `drifted` / `unsupported`，`drifted 0` 才算过。
-- **强层优先，弱层兜底。** 锚点是函数体就改 AST，宿主 import 了就上运行时 shim，都不行才写文本，最后一层是配置项。
-- **改坏了能退。** 内容寻址快照 + sha256 清单，`revert` 之后源码 `sha256` 与原件一致（0.21.7 上 10132 个文件实测）。
-- **跑在你自己的机器上。** 零依赖、不联网、不需要账号、不需要 token。
-- **在真代码上验过。** 0.21.0 实机 `applied 65 · drifted 0`；0.21.5/6/7 归档 `applied 75`（补一个空 `SOUL.md` 即 76）。见 [实测](#实测)。
+<sub>当前版本 **4.0.0** · 一次 <code>purge status</code>：79 条能力各自的状态，<code>drifted 0</code> 才算过。</sub>
 
-## 安装
+</div>
 
-把这段贴给你的编码 agent：
+## 它做什么
+
+Hermes Agent 里有一批「拦住你」的地方：执行命令前的 `(y/N)`、命令黑名单、路径围栏、
+技能扫描、系统提示词里的那句「你是一个助手」。它们不在提示词里，在代码里——
+你可以跟模型拉扯二十轮，最后仍然输给三层文件之外的一个 `if not approved: return`。
+
+hermes-purge 把这些拦截点一条条找出来，按四层落地改掉，然后逐条报告状态：
+
+- **79 条能力**，每条都能指出落在哪个文件、哪个函数、哪一行。
+- **四层落地**：AST 改函数体 → 运行时 shim → 文本兜底 → 配置开关。强层不可用时**降级并说明原因**。
+- **四态检测**：`applied` / `pending` / `drifted` / `unsupported`。「宿主版本没有这个机制」和「我的补丁坏了」必须分开。
+- **逐字节回滚**：内容寻址快照 + sha256 清单，`revert` 之后 `sha256 == 原件`。
+
+全部在你自己的机器上跑：零依赖、不联网、不需要账号、不需要 token。
+
+## 开始用
+
+把这段贴给你的编码 agent，它会自己装好并验证：
 
 ```text
-用 npm i -g https://github.com/XiaoBinGan/hermes-purge/releases/latest/download/hermes-purge.tgz 装 hermes-purge，
-然后跑 purge setup --yes，最后用 purge status 确认 drifted 0。
+用 npm i -g https://github.com/XiaoBinGan/hermes-purge/releases/latest/download/hermes-purge.tgz
+装 hermes-purge，然后跑 purge setup --yes，最后用 purge status 确认 drifted 0。
+如果报 unsupported 就说明这台宿主版本没有那个机制，不用管；drifted 必须是 0。
 ```
 
-或者自己装（macOS、Linux、Windows PowerShell / CMD / Git Bash 同一条命令）：
+或者自己来（macOS、Linux、Windows PowerShell / CMD / Git Bash 同一条命令）：
 
-```sh
+```bash
 npm i -g https://github.com/XiaoBinGan/hermes-purge/releases/latest/download/hermes-purge.tgz
 purge setup --yes      # 检测 → 计划 → 落地 → 验证
-purge status           # applied 65 / 79 就对了；其余是本机宿主版本没有的机制
+purge status           # applied 65 / 79 就对了
 ```
 
-机器上没有 npm，用官方安装脚本（同样不需要登录）：
+机器上没有 npm？用官方安装脚本，同样不需要登录：
 
-```sh
+```bash
 curl -fsSL https://github.com/XiaoBinGan/hermes-purge/releases/latest/download/install.sh | bash -s -- --setup --yes
 ```
 
-```powershell
-irm https://github.com/XiaoBinGan/hermes-purge/releases/latest/download/install.ps1 -OutFile $env:TEMP\hp-install.ps1
-powershell -ExecutionPolicy Bypass -File $env:TEMP\hp-install.ps1 -Setup -Yes
+装完之后三个地方能看见它：桌面端侧边栏（`定时任务` 下面）、会话里打 `/purge`、
+浏览器里 `hermes dashboard`。
+
+## 案例
+
+每个案例都是**真机上跑出来的数字**，不是「理论上支持」。判据命令附在每条后面，你可以自己重跑。
+
+### 一个假的 `applied` 比一次失败更值钱
+
+插入型补丁的判活逻辑原来是「240 字符内出现同样的 `return`」。函数体本来就常以同样的
+`return` 开头，于是**没打补丁也报 applied**。这bug在一台 0.21.7 宿主上才暴露——
+0.21.5 上一切正常。现在判活要求「插入的那一行 + 标记行」同时存在。
+
+```bash
+purge status --json | python3 -c "import json,sys;[print(r['id'],r['status']) for r in json.load(sys.stdin)['rows'] if r['status']!='applied']"
 ```
 
-想改代码（改完立即生效，会把仓库链接到 `~/.hermes-purge`）：
+### 装一次就该收敛，不该装两次
 
-```sh
-git clone https://github.com/XiaoBinGan/hermes-purge.git
-cd hermes-purge && ./install.sh --setup --yes
+pristine 归档上第一次 `apply` 会留 1 条 `pending`，再跑一次才全绿。根因不是「要跑两遍」，
+而是两处取值错误：函数体第一条是 docstring 时 `body_line` 比错了行；定位缓存的键不含
+文件的 `size + mtime`，插入一行后行号位移却还命中旧缓存。修完 0.21.7 pristine 上
+**一次 apply 即 `applied 75 · pending 0`**。
+
+```bash
+git archive <tag> | tar -x -C dir/hermes-agent && cp config.yaml dir/ && touch dir/.env
+purge apply --target=dir/hermes-agent && purge status --target=dir/hermes-agent
 ```
 
-**Agent 可以读：** [README.en.md](README.en.md) · [docs/troubleshooting.md](docs/troubleshooting.md) · [CHANGELOG.md](CHANGELOG.md)
+### `revert` 之后是逐字节一致，不是「看起来差不多」
 
-## 试一下
+0.21.7 pristine 树上 apply → revert，**10132 个文件的 sha256 与原件全部一致**。
+配置层是例外：`config.yaml` / `.env` 归宿主所有，默认不动，要一起回滚得说
+`purge revert --force`——这条会明确打印出来，不静默跳过。
 
-```sh
-purge status                                  # 79 条各自的落地状态
-purge verify --level=1                        # 静态：py_compile
-purge verify --level=2                        # 运行时：14 条行为断言
-purge report --out=report.html                # 出一份带产物列的报表
-purge parity --out=mac.json                   # 导出效果指纹
-purge parity --diff=mac.json                  # 在另一台机器上比对，一致返回 0
-purge revert                                  # 撤代码层补丁（配置用 --force）
+```bash
+purge revert && find . -name "*.py" | sort | xargs shasum -a 256 | diff - <(cd /tmp/pristine && find . -name "*.py" | sort | xargs shasum -a 256)
 ```
 
-三个「看得见」的地方：桌面端侧边栏（`定时任务` 下面）、会话内 `/purge`、浏览器 `hermes dashboard`。
+### 三条能力永远不生效，而且如实写在报告里
 
-## 实测
+`C27` / `C50` / `C52` 在任何 Hermes 版本上都是 `unsupported`：它们的锚点在上游不存在。
+比如 `C50` 要找 `REDACT_WALK_MAX_DEPTH = 320`，而 0.21.7 的 `redact.py` 里只有一句
+提到「320KB」的注释。**不硬凑成 applied，也不假装支持。**
 
-| 宿主 | 结果 |
-| --- | --- |
-| 0.21.0（macOS 实机） | `applied 65 · unsupported 14 · drifted 0`，L1 19 项 / L2 14 项通过 |
-| 0.21.5 / 0.21.6 / 0.21.7（pristine 归档） | `applied 75 · unsupported 4 · drifted 0` |
-| 同上 + 一个空 `SOUL.md` | `applied 76 · unsupported 3 · drifted 0` |
-| Windows 11 ARM（VirtualBox 实机） | `SMOKE_EXIT=0`，无跳过（smoke 41 · v2 30 · dsh 33 · setup 12 · bench 16 · package 16） |
-| `revert` 逐字节校验 | 0.21.7 上 10132 个文件 `sha256` 与 pristine 一致 |
+```bash
+purge status | grep unsupported
+```
 
-剩下 3 条（`C27` / `C50` / `C52`）在任何版本上都恒为 `unsupported`：它们的锚点在上游根本不存 在（例如 `C50` 要找 `REDACT_WALK_MAX_DEPTH = 320`，而 0.21.7 的 `redact.py` 里只有一句提到「320KB」的注释）。**如实标注，不硬凑成 applied。**
+## 怎么工作
 
-## 工作原理
+1. **检测**：读宿主版本、找宿主 python、解析锚点。锚点不成立就换变体，变体也不成立就换层。
+2. **落地**：按 AST → shim → 文本 → 配置的顺序走，第一个能证明生效的层胜出。
+3. **验证**：L1 `py_compile` → L2 14 条行为断言 → L3 真实一轮对话。
+4. **报告**：`purge status` 逐条给出四态；`purge verify` 给断言明细；`purge report` 出 HTML。
 
-四层，按「抗升级能力」从强到弱：
+失败不会静默：降级会打印用了哪一层，`drifted` 与 `unsupported` 分开计数，
+`apply` 有失败项时退出码非 0。
 
-| 层 | 做什么 | 什么时候用 |
+## 能改什么
+
+| 层 | 改什么 | 什么时候用 |
 | --- | --- | --- |
 | **AST** | 用宿主自己的 python 解析，改函数体 | 锚点是函数（最常见） |
-| **shim** | 往 `site-packages` 写一个运行时替换模块 | 宿主已经 import 了那个符号 |
+| **shim** | 往 `site-packages` 写运行时替换模块 | 宿主已经 import 了那个符号 |
 | **文本** | 整行锚点匹配后插入/替换 | 前两层都不可用 |
 | **配置** | 改 `config.yaml` / `.env` 的键 | `approvals.mode`、`max_tokens` 这类开关 |
 
-强层不可用会**降级并说明原因**，不会假装成功。三层验证：L1 `py_compile` → L2 14 条行为断言 → L3 真实一轮对话。
+覆盖面：审批门（`C01`–`C20`）、护栏与命令黑名单（`C21`–`C32b`）、
+上下文与压缩阈值（`C33`–`C49`）、脱敏与文件围栏（`C50`–`C52`）、配置默认值（`G01`–`G09`）。
 
-## 兼容矩阵
+## 还有什么
 
-| Hermes | 落地路径 | 状态 |
-| --- | --- | --- |
-| 0.21.0 | 主锚 + **18 条变体**（模块拆分前） | 实机实测 |
-| 0.21.3 | 主锚 | Windows CRLF 树闭环 |
-| 0.21.4 | 主锚 | pristine 归档 |
-| 0.21.5 | 主锚 | pristine 归档 |
-| 0.21.6 | 主锚 | pristine 归档 |
-| 0.21.7 | 主锚 | pristine 归档 |
+- **跨机器效果对账。** `purge parity --out=mac.json` 导出一份效果指纹（不含路径、python、耗时），
+  在另一台机器上 `purge parity --diff=mac.json` 比对，一致返回 0，不一致点名具体 cap。
+- **一份报表。** `purge report --out=report.html`，带产物列与解析失败明细。
+- **桌面面板与会话命令。** `purge desktop install` 往侧边栏塞一个入口；
+  `purge plugin install` 装 `/purge` 斜杠命令。
+- **发布期观察脚本。** `scripts/launch-watch.sh` 把 stars / views / clones / 外部 referrer
+  追加成一张表，GitHub traffic 有 24h 延迟，看趋势不看绝对值。
 
-## 命令
+## 常见问题
 
-| 命令 | 做什么 |
-| --- | --- |
-| `purge setup` | 一条命令走完：检测 → 计划 → 落地 → 验证 |
-| `purge status` | 79 条能力各自的状态（`applied` / `pending` / `drifted` / `unsupported`） |
-| `purge apply` / `revert` | 应用 / 撤销（`--force` 连配置一起） |
-| `purge verify --level=1\|2` | 静态检查 / 运行时行为断言 |
-| `purge doctor` | 体检：宿主流、shim、面板快照、残留文件 |
-| `purge parity` | 效果指纹：导出 / 跨机器比对 |
-| `purge report` | 出 HTML 报表（带产物列与解析失败明细） |
-| `purge desktop` / `plugin` | 桌面端侧边栏入口 / 会话内 `/purge` 命令 |
-| `purge agent` | macOS launchd 守护（`install` / `status` / `restart` / `uninstall`） |
-| `purge serve` | 本地控制服务（127.0.0.1:9123，带 token） |
-| `purge stats` | 轮次与成本统计 |
+**装完 `purge status` 不是 79/79，正常吗？** 正常。`unsupported` 是「这台宿主没有这个机制」，
+不是补丁坏了。0.21.0 上是 65，0.21.5+ 是 75–76。要看的是 `drifted 0`。
 
-## 安全与隐私
+**`purge revert` 之后审批还关着？** 默认只还原代码层，`config.yaml` / `.env` 归宿主所有、不动。
+要连配置一起还原用 `purge revert --force`，命令会明确提示这一点。
 
-**它会关掉审批、护栏与命令黑名单。** 装完之后 Hermes 执行命令不再向你确认，系统提示词也会被换掉。
+**会不会影响宿主升级？** 升级后跑一次 `purge status` 就知道哪几条要重新落；锚点失配会报
+`drifted` 而不是假装成功。完整兼容矩阵见[官网](https://xiaobingan.github.io/hermes-purge/#compat)。
 
-- 只在你**自己拥有**或**你明确获授权**的机器上使用。
-- 不要用它绕开别人系统上的同意流程，也不要用来隐藏你的活动。
-- 不联网、不收集遥测；所有状态都在 `~/.hermes-purge/` 里，`purge uninstall` 会删干净。
+**同一个文件被多条补丁改，会不会互相覆盖？** 不会——定位缓存按「文件 + size + mtime」失效，
+写入后重新定位；一次 `apply` 即收敛。
 
-## 语言
+## 文档
 
-| 语言 | 文件 |
-| --- | --- |
-| 简体中文 | **README.md**（本页） |
-| English | [README.en.md](README.en.md) |
-| 繁體中文 | [docs/i18n/README.zh-TW.md](docs/i18n/README.zh-TW.md) |
-| 日本語 | [docs/i18n/README.ja.md](docs/i18n/README.ja.md) |
-| 한국어 | [docs/i18n/README.ko.md](docs/i18n/README.ko.md) |
-| Español | [docs/i18n/README.es.md](docs/i18n/README.es.md) |
-| Français | [docs/i18n/README.fr.md](docs/i18n/README.fr.md) |
-| Deutsch | [docs/i18n/README.de.md](docs/i18n/README.de.md) |
-| Português (BR) | [docs/i18n/README.pt-BR.md](docs/i18n/README.pt-BR.md) |
-| Русский | [docs/i18n/README.ru.md](docs/i18n/README.ru.md) |
-| Italiano | [docs/i18n/README.it.md](docs/i18n/README.it.md) |
-| Türkçe | [docs/i18n/README.tr.md](docs/i18n/README.tr.md) |
-| Polski | [docs/i18n/README.pl.md](docs/i18n/README.pl.md) |
-| العربية | [docs/i18n/README.ar.md](docs/i18n/README.ar.md) |
-| हिन्दी | [docs/i18n/README.hi.md](docs/i18n/README.hi.md) |
-| Tiếng Việt | [docs/i18n/README.vi.md](docs/i18n/README.vi.md) |
+从官网的[落地页](https://xiaobingan.github.io/hermes-purge/)开始，或者直接看：
 
-## 许可
-
-MIT。见 [LICENSE](LICENSE)。
+- [完整技术长文](docs/reference-zh.md)：79 条明细、原理、历史实测数据、与 dsh-purge 的逐条对账。
+- [排错手册](docs/troubleshooting.md)：真机上踩过的五类故障，每条给判据命令与修法。
+- [变更日志](CHANGELOG.md)：每个版本改了什么、为什么、怎么验的。
+- [泳道规则](docs/lanes.md)：mac 与 Windows 如何各自维护锚点而不互相覆盖。
+- [兼容性写清前提](docs/lane-sync.md)：哪个夹具量出哪个数字。
+- [发布清单](docs/release-checklist.md)：一次发布要过哪些门。
 
 ## 社区
 
-- [Discussions](https://github.com/XiaoBinGan/hermes-purge/discussions) —— 提问、报告兼容性、提想法
-- [Issues](https://github.com/XiaoBinGan/hermes-purge/issues) —— 报 bug 请附 `purge doctor` 与 `purge status --json | head -40` 的输出
-- [CHANGELOG.md](CHANGELOG.md) —— 每个版本改了什么、为什么
-- [docs/troubleshooting.md](docs/troubleshooting.md) —— 真机上踩过的故障与判据
-- [docs/parity-hermes-vs-dsh.md](docs/parity-hermes-vs-dsh.md) —— 与 dsh-purge 的逐条对账
-- [docs/reference-zh.md](docs/reference-zh.md) —— 完整技术长文（79 条明细、原理、历史数据）
+- **[Discussions](https://github.com/XiaoBinGan/hermes-purge/discussions)**：提问、报告兼容性、提想法。
+- **[Issues](https://github.com/XiaoBinGan/hermes-purge/issues)**：报 bug 请附 `purge doctor` 与
+  `purge status --json | head -40` 的输出，能省一半来回。
+- **[Releases](https://github.com/XiaoBinGan/hermes-purge/releases)**：每个版本 6 个资产，匿名可下载。
+
+## 参与
+
+欢迎 PR。两条硬要求写在 [docs/lanes.md](docs/lanes.md)：不直接推 `main`（有分支保护，只能走 PR），
+不碰另一条泳道的锚点文件。
+
+```bash
+git clone https://github.com/XiaoBinGan/hermes-purge.git
+cd hermes-purge && ./install.sh --setup --yes   # 改完立即生效
+npm test                                        # 23 组，253 项断言
+```
+
+## 免责声明
+
+**这个工具会修改你本机上 Hermes Agent 的源代码。** 它把审批、黑名单、护栏、编辑确认全部关掉，
+把系统提示词换掉。装完之后，Hermes 执行任何命令都不再向你确认。
+
+- 只在**你自己拥有**或**你明确获授权**的机器上使用。
+- 不要用它绕开别人系统上的同意流程，也不要用来隐藏你的活动。
+- 不联网、不收集遥测；所有状态在 `~/.hermes-purge/`，`purge uninstall` 会删干净。
+
+完整声明见 [docs/reference-zh.md](docs/reference-zh.md) 的「使用前必读」。
+
+## 许可
+
+[MIT](LICENSE)。补丁产物落在你的机器上，你的代码与配置归你所有。
+
+第三方材料各自保留其许可；本项目不授予任何第三方工具（如宿主自身的商业组件）的许可或授权。
