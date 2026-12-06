@@ -4,6 +4,8 @@
 
 <h1 align="center">hermes-purge</h1>
 
+<sub>**Español** · [简体中文](../../README.md) · [English](../../README.en.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md) · [Italiano](README.it.md) · [Türkçe](README.tr.md) · [Polski](README.pl.md) · [العربية](README.ar.md) · [हिन्दी](README.hi.md) · [Tiếng Việt](README.vi.md)</sub>
+
 <p align="center"><b>Parches de capa de capacidades para Hermes Agent: desactiva las confirmaciones de aprobación, los guardarraíles y las listas de comandos bloqueados, sustituye la persona del prompt del sistema y vuelve a muestrear cuando el modelo se niega. 79 capacidades, cuatro capas de implementación, reversión byte a byte. Un comando para instalar, uno para deshacer.</b></p>
 
 <p align="center">
