@@ -24,7 +24,7 @@
 
 <img src="../../docs/social-preview.png" alt="hermes-purge：79 条能力、四层落地、逐字节回滚" width="960" />
 
-<sub>当前版本 **4.1.0** · 一次 <code>purge status</code>：79 条能力各自的状态，<code>drifted 0</code> 才算过。</sub>
+<sub>当前版本 **4.1.1** · 一次 <code>purge status</code>：79 条能力各自的状态，<code>drifted 0</code> 才算过。</sub>
 
 </div>
 
