@@ -878,9 +878,14 @@ function cmdDesktop() {
   const desktop = require('../lib/v2/desktop');
   const sub = args._[1] || 'status';
   const dists = args.dist ? [path.resolve(String(args.dist))] : desktop.findDists(TARGET);
+  // 打包版（app.asar）：2026-12 起 renderer 打进 asar，unpacked 里没有 dist，
+  // 只注入 unpacked 会出现「命令说已挂上、界面没变化」。这里一并处理。
+  const asars = args.dist ? [] : desktop.findAsars(TARGET);
+  const asarApi = asars.length ? desktop.asarApi(TARGET) : null;
+  const asarCliPath = asars.length ? desktop.asarCli(TARGET) : null;
 
-  if (!dists.length) {
-    console.error('找不到桌面端 renderer（apps/desktop/dist 或 release/*/…/app.asar.unpacked/dist）');
+  if (!dists.length && !asars.length) {
+    console.error('找不到桌面端 renderer（apps/desktop/dist、release/*/…/app.asar 或 app.asar.unpacked/dist）');
     console.error('先把 Hermes 桌面端装好，或用 --dist=DIR 指定。');
     process.exitCode = 1;
     return;
@@ -889,14 +894,24 @@ function cmdDesktop() {
   if (sub === 'install' || sub === 'sync') {
     const { html, generatedAt } = buildReportHtml();
     const ctl = require('../lib/v2/control').ensureState(TARGET, { port: args.port ? Number(args.port) : undefined });
+    const opts = { report: html, version: pkgVersion(), generatedAt, controlPort: ctl.port, controlToken: ctl.token, cli: asarCliPath };
     for (const d of dists) {
       if (sub === 'install') {
-        desktop.install(d, { report: html, version: pkgVersion(), generatedAt, controlPort: ctl.port, controlToken: ctl.token });
+        desktop.install(d, opts);
         console.log('已挂到桌面端 → ' + d);
       } else {
-        const r = desktop.sync(d, { report: html, version: pkgVersion(), generatedAt, controlPort: ctl.port, controlToken: ctl.token });
+        const r = desktop.sync(d, opts);
         console.log((r.ok ? '已刷新快照 → ' : '未安装，先 install → ') + d);
       }
+    }
+    if (asars.length && (!asarApi || !asarCliPath)) {
+      console.log(paint('✖ 打包版 app.asar 需要宿主自带的 @electron/asar（模块 + CLI），没找到 → 跳过', C.r));
+    }
+    for (const a of asars) {
+      if (!asarApi) break;
+      const r = sub === 'install' ? desktop.asarInstall(a, asarApi, opts) : desktop.asarSync(a, asarApi, opts);
+      if (r.ok) console.log((sub === 'install' ? '已挂到打包版 → ' : '已刷新打包版快照 → ') + a);
+      else console.log(paint('✖ 打包版未处理（' + r.reason + '）→ ', C.y) + a);
     }
     if (sub === 'install') {
       console.log('\n重启 Hermes 桌面端后，侧边栏「定时任务」下面会多一个入口（hermes-purge 状态）。');
@@ -910,11 +925,21 @@ function cmdDesktop() {
       const r = desktop.uninstall(d);
       console.log((r.removed.length ? '已还原：' + r.removed.join(' / ') + '  ' : '没有可还原的内容  ') + d);
     }
+    for (const a of asars) {
+      const r = desktop.asarUninstall(a);
+      console.log((r.ok ? '已还原打包版：' : '打包版没有备份：') + a);
+    }
     console.log('重启桌面端生效。');
     return;
   }
 
   // status
+  for (const a of asars) {
+    const st = desktop.asarStatus(a, asarApi, asarCliPath);
+    console.log(a);
+    console.log('  面板    ' + (st.installed ? '已安装' : '未安装') + (st.api ? '' : paint('（缺 @electron/asar，无法读写）', C.y)));
+    console.log('  备份    ' + (st.hasBackup ? '有（可 uninstall 还原）' : '无'));
+  }
   for (const d of dists) {
     const st = desktop.status(d);
     console.log(d);

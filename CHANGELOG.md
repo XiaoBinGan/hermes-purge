@@ -1,5 +1,38 @@
 # Changelog
 
+## 4.1.1 —— 打包版 app.asar 注入（「菜单不见了」的真因）
+
+用户报「装了没菜单」。查下来不是侧边栏变了，而是**注入位置失效**：
+
+| | 之前 | 现在 |
+|---|---|---|
+| renderer 位置 | `Contents/Resources/app.asar.unpacked/dist` | **`Contents/Resources/app.asar` 里**（unpacked 只剩原生模块）|
+| `purge desktop install` | 只写 unpacked | 命令说「已挂上」，界面没变化 |
+
+修法：`desktop install` 增加打包版路径 —— 解包 → 往 `dist/index.html` 注入一行 → 重新打包，
+备份成 `app.asar.purge-bak`（只在第一次备份，`uninstall` 整份还原）。
+
+### 踩到的三个坑（都写进代码注释）
+
+1. `@electron/asar` 4.x 是 ESM：`require('@electron/asar')` 直接 MODULE_NOT_FOUND，
+   要按 `目录 → lib/asar.js → 裸包名` 逐个试。
+2. `createPackage` 是 **async**：同步调用后立刻 `rename` 会搬一个还没写完的文件。
+   改走宿主自带的 `asar` CLI（`pack` / `extract`），全程同步。
+3. `listPackage` 按文件名**缓存头部**：同一进程里「重打包 → 再 list」仍返回旧清单
+   （文件从 634B 变 19071B，list 还是旧的）。面板检测因此改用 `asar list`。
+
+另外：从 `app.asar.purge-bak` 解包时，4.x 会去找 `app.asar.purge-bak.unpacked`
+（不存在），所以在临时目录里给它一份同名副本 + 对应的 `.unpacked`。
+
+### 验证
+
+- 真机：`apps/desktop/release/mac-arm64/Hermes.app` 与 `~/Applications/Hermes.app` 都显示
+  `面板 已安装 / 备份 有`；`asar list` 能看到 `/dist/purge-panel.js`，`index.html` 引用带指纹。
+- 新增 `test/desktop-asar.js` 5 项：能找到 asar / 注入前未安装 / 注入后 asar 里有面板且
+  index.html 引用 / 重复注入幂等（备份不被改写、引用只出现一次）/ 卸载整份还原字节一致。
+- 面板脚本本身用宿主自带的 jsdom 跑过新侧栏结构：`ul[data-sidebar="menu"] > li > button`，
+  5 个原生导航项 + 我们插入的 1 个 = 6 行，插入成功。
+
 ## 4.1.0 —— 适配源码装（1.0.0 / git HEAD）
 
 本地 Hermes 从「按 tag 发版的 0.21.x」换成**源码装**（`hermes=git.<sha>（源码装）`）。
