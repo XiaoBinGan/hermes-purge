@@ -1,6 +1,6 @@
 {
   "name": "hermes-purge",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "description": "给 Hermes Agent 打能力层补丁：关审批 / 护栏 / 命令黑名单、换系统提示词人格、拒答自动重采样。79 条 cap、四层落地（AST / shim / 文本 / 配置）、逐字节回滚。",
   "license": "MIT",
   "author": "XiaoBinGan",
@@ -59,7 +59,7 @@
     "apply": "node bin/hermes-purge.js --apply",
     "verify": "node bin/hermes-purge.js --verify",
     "revert": "node bin/hermes-purge.js --revert",
-    "test": "node test/smoke.js && node test/v2.js && node test/dsh.js && node test/setup.js && node test/bench.js && node test/plugin.js && node test/control.js && node test/desktop.js && node test/desktop-dom.js && node test/parity.js && node test/conf-yaml.js && node test/sentinel.js && node test/agent.js && node test/panel-sync.js && node test/parity-layers.js && node test/ast-batch.js && node test/panel-stale.js && node test/agent-restart.js && node test/install-sh.js && node test/version-gap.js && node test/insert-after.js && node test/ast-docstring.js && node test/txn-volatile.js",
+    "test": "node test/smoke.js && node test/v2.js && node test/dsh.js && node test/setup.js && node test/bench.js && node test/plugin.js && node test/control.js && HERMES_PURGE_NO_GLOBAL_APPS=1 node test/desktop.js && node test/desktop-dom.js && node test/parity.js && node test/conf-yaml.js && node test/sentinel.js && node test/agent.js && node test/panel-sync.js && node test/parity-layers.js && node test/ast-batch.js && node test/panel-stale.js && node test/agent-restart.js && node test/install-sh.js && node test/version-gap.js && node test/insert-after.js && node test/anchors-src.js && node test/ast-docstring.js && node test/txn-volatile.js",
     "test:package": "node test/package.js",
     "test:dsh": "node test/dsh.js",
     "v2": "node bin/purge.js",
@@ -85,7 +85,8 @@
     "test:gap": "node test/version-gap.js",
     "test:insert": "node test/insert-after.js",
     "test:doc": "node test/ast-docstring.js",
-    "test:txn": "node test/txn-volatile.js"
+    "test:txn": "node test/txn-volatile.js",
+    "test:anchors": "node test/anchors-src.js"
   },
   "engines": {
     "node": ">=18"
