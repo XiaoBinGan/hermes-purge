@@ -1,5 +1,32 @@
 # Changelog
 
+## 4.1.0 —— 适配源码装（1.0.0 / git HEAD）
+
+本地 Hermes 从「按 tag 发版的 0.21.x」换成**源码装**（`hermes=git.<sha>（源码装）`）。
+模块在这次重排里搬了家，两条补丁的主锚指向的路径不存在，被报成 `unsupported`：
+
+| cap | 老路径（不存在了） | 新落点 | 改的那行 |
+|---|---|---|---|
+| `C26` 子代理深度 | `tools/delegate_tool_config.py` | `agent/subagents/config.py` | `MAX_DEPTH = 1  # flat by default…` |
+| `C52` WMIC 命令树深度 | `tools/approval_wmic.py` | `approval/detection/wmic.py` | `_MAX_DEPTH = 3` |
+
+**代码行一字未变，只是换了文件夹**，所以新增 `lib/anchors/hermes-src.js` 作为「同一件事的另一个落点」，
+主锚原样保留（老版本逐字不受影响）。
+
+### 实测
+
+| 宿主 | 结果 |
+|---|---|
+| 源码装 1.0.0（git `2944df7`，macOS 实机） | 修前 `applied 77 · unsupported 2` → 修后 **`applied 79 · pending 0 · drifted 0`** |
+| 同一宿主 L1 / L2 | L1 27 项 · L2 14 项 通过 |
+| 修改后宿主可用性 | `agent.subagents.config.MAX_DEPTH == 6`、`approval.detection.wmic` 可导入、`hermes --version` 正常 |
+
+### 顺带修的测试脆弱点
+
+`test/desktop.js` 的「假宿主只找到 2 个 dist」这条断言依赖宿主机上**没装** Hermes.app；
+这台机器装了，全局扫描把 `/Users/<you>/Applications/Hermes.app` 也算进来，断言变成 3 个。
+给 `desktop.findDists` 加了 `HERMES_PURGE_NO_GLOBAL_APPS=1` 开关，`npm test` 里只对那个测试置位。
+
 ## 4.0.0 —— 首个 GA 版本（附官网）
 
 功能面在 3.9.0 已稳定（一次 apply 收敛、逐字节回滚、四态检测），4.0.0 是收尾：
