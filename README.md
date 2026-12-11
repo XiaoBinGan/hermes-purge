@@ -25,7 +25,7 @@ not with "should be live by now", but with `drifted 0`.
 
 <img src="docs/social-preview.png" alt="hermes-purge: 79 capabilities, four layers, byte-exact rollback" width="960" />
 
-<sub>Current version **4.2.0** · one `purge status` run: the state of all 79 capabilities. Only `drifted 0` counts as done.</sub>
+<sub>Current version **4.2.1** · one `purge status` run: the state of all 79 capabilities. Only `drifted 0` counts as done.</sub>
 
 </div>
 
