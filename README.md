@@ -14,7 +14,7 @@ not with "should be live by now", but with `drifted 0`.
 [![Release](https://img.shields.io/github/v/release/XiaoBinGan/hermes-purge?style=flat-square&label=release)](https://github.com/XiaoBinGan/hermes-purge/releases/latest)
 [![MIT license](https://img.shields.io/badge/license-MIT-f4c430?style=flat-square)](LICENSE)
 [![Website](https://img.shields.io/badge/site-live-111111?style=flat-square)](https://xiaobingan.github.io/hermes-purge/)
-[![macOS](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-111111?style=flat-square)]()
+[![macOS](https://img.shields.io/badge/platform-macOS%20now%20%C2%B7%20Windows%20Mon-111111?style=flat-square)]()
 [![Dependencies](https://img.shields.io/badge/dependencies-0-111111?style=flat-square)]()
 
 <sub>**English** · [简体中文](docs/i18n/README.zh-CN.md) · [繁體中文](docs/i18n/README.zh-TW.md) · [日本語](docs/i18n/README.ja.md) · [한국어](docs/i18n/README.ko.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Deutsch](docs/i18n/README.de.md) · [Português (Brasil)](docs/i18n/README.pt-BR.md) · [Русский](docs/i18n/README.ru.md) · [Italiano](docs/i18n/README.it.md) · [Türkçe](docs/i18n/README.tr.md) · [Polski](docs/i18n/README.pl.md) · [العربية](docs/i18n/README.ar.md) · [हिन्दी](docs/i18n/README.hi.md) · [Tiếng Việt](docs/i18n/README.vi.md)</sub>
@@ -25,7 +25,7 @@ not with "should be live by now", but with `drifted 0`.
 
 <img src="docs/social-preview.png" alt="hermes-purge: 79 capabilities, four layers, byte-exact rollback" width="960" />
 
-<sub>Current version **4.1.1** · one `purge status` run: the state of all 79 capabilities. Only `drifted 0` counts as done.</sub>
+<sub>Current version **4.2.0** · one `purge status` run: the state of all 79 capabilities. Only `drifted 0` counts as done.</sub>
 
 </div>
 
@@ -75,6 +75,18 @@ curl -fsSL https://github.com/XiaoBinGan/hermes-purge/releases/latest/download/i
 
 Three places you can see it afterwards: the desktop sidebar (under *Scheduled tasks*), `/purge`
 inside a session, and `hermes dashboard` in a browser.
+
+## Platform support
+
+| Platform | Status | Verified on |
+| --- | --- | --- |
+| **macOS** | **Available now** | Source install 1.0.0 (git `2944df7`) and 0.21.0 live host: `applied 79 / 65 · drifted 0`, L1 29 / L2 14 pass; desktop panel injected into `app.asar` and re-signed |
+| **Windows** | **Not yet — scheduled for Monday 2026-12-14** | Windows work lives on the `lane/win` branch and ships in the 4.3.0 release on Monday. Until then `pnpm`/PowerShell install paths exist but are **not verified against this release** |
+| **Linux** | Untested | The engine is host-agnostic, but no Linux run has been recorded for this release |
+
+> The Windows lane is deliberately separate: `lib/anchors/hermes-win.js` is owned by that lane and is
+> never touched from macOS. Monday's release will state its own measured numbers rather than reusing
+> macOS ones.
 
 ## Showcases
 

@@ -97,7 +97,8 @@ t('asarInstall 之后 asar 里有 purge-panel.js，且 index.html 引用了它',
   const out = spawnSync(cli, ['extract-file', ASAR, 'dist/index.html'], { encoding: 'utf8', cwd: x1 });
   assert.strictEqual(out.status, 0, 'extract-file 失败：' + out.stderr);
   const html = fs.readFileSync(path.join(x1, 'index.html'), 'utf8');
-  assert.ok(/purge-panel\.js\?v=/.test(html), 'index.html 没引用面板脚本');
+  // 4.2.0 起是内联 base64 块（外链 purge-panel.js 在 app:// 下会被 asar 头部挡掉）
+  assert.ok(/atob\(/.test(html), 'index.html 没内联面板脚本');
   assert.ok(desktop.asarStatus(ASAR, api, cli).installed, 'status 仍报未安装');
 });
 
@@ -113,8 +114,8 @@ t('重复 asarInstall 幂等（备份只有一份，内容不叠加）', () => {
     const out = spawnSync(cli, ['extract-file', ASAR, 'dist/index.html'], { encoding: 'utf8', cwd: x2 });
     return out.status === 0 ? fs.readFileSync(path.join(x2, 'index.html'), 'utf8') : '';
   })();
-  const n = (html.match(/purge-panel\.js/g) || []).length;
-  assert.strictEqual(n, 1, 'index.html 里出现 ' + n + ' 次引用（应 1 次）');
+  const n = (html.match(/atob\(/g) || []).length;
+  assert.strictEqual(n, 1, 'index.html 里出现 ' + n + ' 个内联块（应 1 个）');
 });
 
 t('asarUninstall 能整份还原原始包', () => {
