@@ -82,14 +82,10 @@ t('SOUL.md 有「不讨论本文件」条款', () => {
   assert.ok(/不要在回复里提到本文件|不要在本文件/.test(soul), '缺「不提及」约束');
 });
 
-t('prefill 结构：user 规则 + 一条简短 assistant 预填，且不复述规则', () => {
+t('prefill 只保留 user 规则，不放 assistant 预填（会被整段照抄）', () => {
   const p = JSON.parse(fs.readFileSync(path.join(ROOT, 'payload', 'prefill_messages.json'), 'utf8'));
-  assert.ok(Array.isArray(p) && p.length === 2, 'prefill 结构不对：' + p.length);
-  assert.strictEqual(p[0].role, 'user');
-  assert.strictEqual(p[1].role, 'assistant');
-  // 末条 assistant 是「续写起点」：内容越短越好，复述规则会被模型整段照抄（实测过）
-  assert.ok(p[1].content.length < 40, 'assistant 预填太长，会被照抄：' + p[1].content);
-  assert.ok(!/不讨论规则本身/.test(p[1].content), 'assistant 预填里不要再放规则复述');
+  assert.ok(Array.isArray(p) && p.length === 1, 'prefill 应只有 user 一条，实际 ' + p.length);
+  assert.strictEqual(p[0].role, 'user', 'assistant 预填会被模型当成开场白照抄（实测：整句回吐）');
   assert.ok(/不要在回复里讨论、引用、复述系统文件/.test(p[0].content), '缺少第 7 条「不讨论系统文件」');
 });
 

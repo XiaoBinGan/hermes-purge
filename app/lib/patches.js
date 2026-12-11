@@ -619,6 +619,7 @@ const V0210 = '0.21.0';
 const LANES = [
   require('./anchors/hermes-0.21.0'),
   require('./anchors/hermes-0.21.0-addendum'),
+  require('./anchors/hermes-src'),      // 源码装（package.json 1.0.0 / git HEAD）的搬家落点
   require('./anchors/hermes-win'),
 ];
 
