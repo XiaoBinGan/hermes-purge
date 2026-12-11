@@ -38,10 +38,11 @@ const a = makeDist('dist-a');
 
 console.log('\n注入 / 还原');
 
-t('install 只加一个 script 标签，并留下原始备份', () => {
+t('install 只加一个内联脚本块，并留下原始备份', () => {
   desktop.install(a.dir, { report: '<html><body>REPORT</body></html>', version: '9.9.9', generatedAt: '2026-01-01 00:00' });
   const html = fs.readFileSync(path.join(a.dir, 'index.html'), 'utf8');
-  assert.strictEqual((html.match(/purge-panel\.js/g) || []).length, 1, '标签数量不对');
+  // 4.2.0 起是 base64 内联（外链文件在 app:// 下会被 asar 头部清单挡掉 404）
+  assert.strictEqual((html.match(/atob\(/g) || []).length, 1, '内联块数量不对');
   assert.ok(html.includes('</body>'));
   assert.ok(fs.existsSync(path.join(a.dir, 'index.html.purge-bak')));
   assert.strictEqual(fs.readFileSync(path.join(a.dir, 'index.html.purge-bak'), 'utf8'), a.html, '备份不是原件');
@@ -56,10 +57,10 @@ t('面板脚本是合法 JS，且带上报告快照与注入标记', () => {
   assert.ok(src.includes('srcdoc'), '没有用 srcdoc 渲染');
 });
 
-t('重复 install 幂等（不会叠加第二个标签）', () => {
+t('重复 install 幂等（不会叠加第二个内联块）', () => {
   desktop.install(a.dir, { report: 'X', version: '9.9.9', generatedAt: '' });
   const html = fs.readFileSync(path.join(a.dir, 'index.html'), 'utf8');
-  assert.strictEqual((html.match(/purge-panel\.js/g) || []).length, 1);
+  assert.strictEqual((html.match(/atob\(/g) || []).length, 1);
 });
 
 t('sync 只刷新脚本，不动 index.html', () => {
@@ -98,16 +99,18 @@ t('控制服务的 port/token 会被写进面板脚本（漏了就会 401）', (
   desktop.uninstall(dir);
 });
 
-t('script 标签带内容指纹（避免 Electron 跑旧缓存）', () => {
+t('内容变化会体现在内联块里（不是跑旧缓存的那份）', () => {
   const dir = makeDist('dist-cache').dir;
-  desktop.install(dir, { report: 'A', version: '1' });
-  const h1 = fs.readFileSync(path.join(dir, 'index.html'), 'utf8').match(/purge-panel\.js\?v=([0-9a-f]+)/);
-  assert.ok(h1, '没有指纹：' + fs.readFileSync(path.join(dir, 'index.html'), 'utf8').slice(-200));
-  desktop.install(dir, { report: 'B', version: '1' });
-  const html2 = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
-  const h2 = html2.match(/purge-panel\.js\?v=([0-9a-f]+)/);
-  assert.ok(h2 && h2[1] !== h1[1], '内容变了指纹没变');
-  assert.strictEqual((html2.match(/purge-panel\.js/g) || []).length, 1, '标签重复了');
+  desktop.install(dir, { report: 'REPORT-A', version: '1' });
+  const h1 = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+  assert.ok(h1.includes('atob('), '没有内联块');
+  desktop.install(dir, { report: 'REPORT-B', version: '1' });
+  const h2 = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+  assert.notStrictEqual(h1, h2, '内容变了内联块没变');
+  const b64 = h2.match(/atob\("([^"]+)"\)/);
+  assert.ok(b64 && Buffer.from(b64[1], 'base64').toString('utf8').includes('REPORT-B'),
+    '内联块里没有新报表');
+  assert.strictEqual((h2.match(/atob\(/g) || []).length, 1, '内联块重复了');
   desktop.uninstall(dir);
 });
 

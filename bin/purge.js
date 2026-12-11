@@ -914,8 +914,21 @@ function cmdDesktop() {
       else console.log(paint('✖ 打包版未处理（' + r.reason + '）→ ', C.y) + a);
     }
     if (sub === 'install') {
+      // 注入改了 .app 里的文件 → macOS 的签名 seal 失效 → hardened runtime 直接杀进程
+      // （现象：双击没反应 / 一闪就没，菜单全不见）。所以注入完必须重新 adhoc 签名。
+      const apps = new Set();
+      for (const d of dists) {
+        const a = desktop.appOfDist(d);
+        if (a) apps.add(a);
+      }
+      for (const a of apps) {
+        const r = desktop.resignApp(a);
+        if (r.ok && r.skipped) console.log('签名    ' + a + '  （' + r.skipped + '）');
+        else if (r.ok) console.log('签名    已重新 adhoc 签名 ✔ ' + a);
+        else console.log(paint('✖ 签名失败（应用可能起不来）：' + r.reason, C.r) + '  ' + a);
+      }
       console.log('\n重启 Hermes 桌面端后，侧边栏「定时任务」下面会多一个入口（hermes-purge 状态）。');
-      console.log('撤销：purge desktop uninstall');
+      console.log('撤销：purge desktop uninstall（同时会重新签名，还原成可启动状态）');
     }
     return;
   }
@@ -929,6 +942,16 @@ function cmdDesktop() {
       const r = desktop.asarUninstall(a);
       console.log((r.ok ? '已还原打包版：' : '打包版没有备份：') + a);
     }
+    const apps2 = new Set();
+    for (const d of dists) {
+      const a = desktop.appOfDist(d);
+      if (a) apps2.add(a);
+    }
+    for (const a of apps2) {
+      const r = desktop.resignApp(a);
+      if (r.ok && !r.skipped) console.log('签名    已重新 adhoc 签名 ✔ ' + a);
+      else if (!r.ok) console.log(paint('✖ 签名失败：' + r.reason, C.r));
+    }
     console.log('重启桌面端生效。');
     return;
   }
@@ -937,7 +960,7 @@ function cmdDesktop() {
   for (const a of asars) {
     const st = desktop.asarStatus(a, asarApi, asarCliPath);
     console.log(a);
-    console.log('  面板    ' + (st.installed ? '已安装' : '未安装') + (st.api ? '' : paint('（缺 @electron/asar，无法读写）', C.y)));
+    console.log('  面板    ' + (st.installed ? '已安装' + (st.via === 'unpacked' ? '（dist 在 app.asar.unpacked，asar 本体无需改动）' : '') : '未安装') + (st.api ? '' : paint('（缺 @electron/asar，无法读写）', C.y)));
     console.log('  备份    ' + (st.hasBackup ? '有（可 uninstall 还原）' : '无'));
   }
   for (const d of dists) {

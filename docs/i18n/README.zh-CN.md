@@ -24,7 +24,7 @@
 
 <img src="../../docs/social-preview.png" alt="hermes-purge：79 条能力、四层落地、逐字节回滚" width="960" />
 
-<sub>当前版本 **4.1.1** · 一次 <code>purge status</code>：79 条能力各自的状态，<code>drifted 0</code> 才算过。</sub>
+<sub>当前版本 **4.2.0** · 一次 <code>purge status</code>：79 条能力各自的状态，<code>drifted 0</code> 才算过。</sub>
 
 </div>
 
@@ -69,6 +69,17 @@ curl -fsSL https://github.com/XiaoBinGan/hermes-purge/releases/latest/download/i
 
 装完之后三个地方能看见它：桌面端侧边栏（`定时任务` 下面）、会话里打 `/purge`、
 浏览器里 `hermes dashboard`。
+
+## 平台支持
+
+| 平台 | 状态 | 实测依据 |
+| --- | --- | --- |
+| **macOS** | **现在可用** | 源码装 1.0.0（git `2944df7`）与 0.21.0 实机：`applied 79 / 65 · drifted 0`，L1 29 项 / L2 14 项通过；桌面端面板已注入 `app.asar` 并重新签名 |
+| **Windows** | **暂未支持 —— 排期 2026-12-14（周一）** | Windows 部分在 `lane/win` 分支，周一随 4.3.0 一起发。在此之前 PowerShell 安装路径虽然存在，但**没有针对本版本验证过** |
+| **Linux** | 未测试 | 引擎与宿主解耦，但本版本没有 Linux 实测记录 |
+
+> Windows 泳道是刻意分开的：`lib/anchors/hermes-win.js` 归那条泳道所有，macOS 侧一律不碰。
+> 周一的发布只写它自己量出来的数字，不套用 macOS 的。
 
 ## 案例
 

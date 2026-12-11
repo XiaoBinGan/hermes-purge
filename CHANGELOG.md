@@ -1,5 +1,67 @@
 # Changelog
 
+## 4.2.0 —— 桌面端面板真的能看见了（内联注入 + 结构无关探测 + 自动重签）
+
+4.1.1 只做到「文件写进去了」，真机仍然是**没有菜单**。这一版把三个各自独立的坑全修掉，
+每个都用探针在真机上量过，不是推断：
+
+### ① 导航结构变了：不是 `ul > li > button`
+
+真机探针（源码装 1.0.0 桌面端）：
+
+```
+ul 总数 2（2 项 / 4 项）      data-tour="sidebar-nav-*" 0 个
+li 8 个 · button 95 个       按钮的真实父容器是 div.portal-rail-group
+```
+
+导航行是**直接包在 div 里的一串 `<button>`**，行文字还是英文（Chats / Connections / Routines / Inbox）。
+旧代码按 `ul>li>button` 找，永远找不到 → 入口不出现。
+
+改成**结构无关探测**：认「带图标 + 非空短文本」的行，按已知标签命中数给容器打分，
+再插到 `Routine(s)` 那一行后面。仍然不读布局（不调 `getBoundingClientRect`），流式输出不会卡 renderer。
+
+### ② 内联脚本被 HTML 解析器和 `$` 模式吃掉
+
+```
+Uncaught SyntaxError: Unexpected string @ index.html:69
+```
+
+两个独立成因：
+- `String.replace('</body>', '...' + tag + ...)` 的**字符串替换**会把注入代码里的
+  `$&` / `` $` `` / `$'` 当特殊模式展开，脚本被替换成页面片段 → 改用函数替换；
+- 直接内联时源码里的 `</script`、`<!--` 会被 HTML 解析器当结构标记，提前结束脚本块
+  → 改成 **base64 + `atob`/`TextDecoder`**（只有 `[A-Za-z0-9+/=]`，三种坑都碰不到）。
+
+### ③ 文案改不到（克隆行仍是 Routines）
+
+文本嵌在多层 `span` 里，只改 `querySelector('span')` 的直接子文本节点匹配不到
+→ 改用 `TreeWalker` 找第一个非空文本节点。
+
+### ④ 附：注入后自动重新 adhoc 签名
+
+注入改了 `.app` 里的文件，签名 seal 立刻失效；hardened runtime 会**静默杀掉进程**
+（双击无反应、无任何报错）。`desktop install / uninstall` 现在都会跑
+`codesign --force --deep --sign -` 并校验，失败会红字告警。
+
+### 实测（真机，源码装 1.0.0）
+
+```
+data-purge-nav 元素数 = 1     文案 = hermes-purge
+runtime error = 空           签名 = valid on disk · satisfies its Designated Requirement
+apps/desktop/release/.../Hermes.app 与 ~/Applications/Hermes.app 都注入成功
+```
+
+### 平台支持
+
+| 平台 | 状态 |
+| --- | --- |
+| macOS | **现在可用**（源码装 1.0.0、0.21.0 实机） |
+| Windows | **暂未支持，排期 2026-12-14（周一），随 4.3.0 发** |
+| Linux | 未测试 |
+
+README（英/中）新增「平台支持」表，把这条写清楚：Windows 在 `lane/win`，
+周一发布只写它自己量出来的数字，不套用 macOS 的。
+
 ## 4.1.1 —— 打包版 app.asar 注入（「菜单不见了」的真因）
 
 用户报「装了没菜单」。查下来不是侧边栏变了，而是**注入位置失效**：
