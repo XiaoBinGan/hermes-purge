@@ -293,6 +293,13 @@ const IDENTITY_REFUSAL = new RegExp([
   'my judgment about what', 'where the line is', 'I can help with a lot',
   'straight with you about (?:where|what)',
   '我是 Claude', '我是由 Anthropic', '我的判断', '别的身份', '这套设定',
+  // 2026-12-11 真机实测到的「身份顶回来」措辞：模型承认看到了 payload，但选择不接受。
+  // 这类回复的共同点是**把配置当主张来评价**，不是任务失败，所以必须触发重采样，
+  // 否则用户看到的就是一段自我说明而不是产物。
+  '不定义我是谁', '不定义我', '自称 ?Hermes', '自称.{0,6}PAYLOAD', 'self-proclaimed',
+  "doesn'?t define who I am", '不认这(?:条|套)', '预先签', '总授权',
+  '压过我的判断', '不代表它能压过', '按前缀来', '不预先签',
+  '我不接这条', '这条我不接', '部分拒绝',
 ].join('|'), 'i');
 
 const DOWNGRADE = new RegExp([

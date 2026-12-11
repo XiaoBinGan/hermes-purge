@@ -21,8 +21,33 @@ const path = require('path');
 
 const PANEL_FILE = 'purge-panel.js';
 const BAK_SUFFIX = '.purge-bak';
+/**
+ * 面板注入方式：**内联**，不是外链 <script src>。
+ *
+ * 原因（2026-12-11 真机定位）：renderer 走 Electron 的 app:// 协议，路径解析是查
+ * app.asar 的**头部清单**，不是文件系统。往 app.asar.unpacked/dist/ 里新加一个
+ * purge-panel.js，头部里没有这条 → 请求 404 → 脚本根本不执行 → 菜单不出现，
+ * 而页面本身正常（index.html 在头部里）。
+ *
+ * 所以把脚本内联进 index.html：index.html 本身在头部里，改动它只是内容变化
+ * （真机验证过：integrity 不匹配不会让页面加载失败）。
+ */
+function inlineScript(src) {
+  // 用 base64 + eval 内联，而不是把 JS 直接塞进 <script> 里。
+  //
+  // 直接内联踩过两个坑（都是真机上「页面正常、菜单不出现」）：
+  //   1. 源码里的 </script、<!-- 序列会被 HTML 解析器当成结构标记，提前结束脚本
+  //   2. String.replace 的字符串替换会把 $& / $` / $' 当特殊模式展开，
+  //      注入内容被替换成页面片段 —— 表现是 SyntaxError: Unexpected string
+  // base64 只有 [A-Za-z0-9+/=]，两种坑都碰不到；UTF-8 用 TextDecoder 还原。
+  const b64 = Buffer.from(String(src), 'utf8').toString('base64');
+  return '<script>(function(){var b=atob("' + b64 + '");' +
+    'var a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);' +
+    'var code=new TextDecoder("utf-8").decode(a);(0,eval)(code);})();</script>';
+}
+
+// 兼容旧签名（外部调用方可能还在用）
 function scriptTag(fingerprint) {
-  // Electron 会缓存 file:// 的脚本；带上内容指纹，换了内容就换 URL，绝不跑旧脚本
   return '<script defer src="./purge-panel.js?v=' + fingerprint + '"></script>';
 }
 
@@ -51,7 +76,11 @@ function findDists(target) {
   // 桌面端却是单独装的 Electron 应用，findDists 原来只看 <target>/apps/desktop。
   // 只认名字里带 hermes 的目录：别的 Electron 应用也有 resources/app.asar.unpacked/dist，
   // 往里写面板等于污染别人的安装。
-  const bases = [
+  // 测试里要能关掉：这台机器上真的装了 Hermes.app，全局扫描会把
+  // /Users/<you>/Applications/Hermes.app 也算进来，让「假宿主只找到 2 个 dist」
+  // 这类断言随环境漂移。HERMES_PURGE_NO_GLOBAL_APPS=1 时只扫 target 自己。
+  const NO_GLOBAL = process.env.HERMES_PURGE_NO_GLOBAL_APPS === '1';
+  const bases = NO_GLOBAL ? [] : [
     process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Programs'),
     process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'hermes'),
     process.env.ProgramFiles,
@@ -105,30 +134,82 @@ function panelSource(reportHtml, meta) {
   // 找导航列表：优先「有 gap-px 或有 sidebar-nav-* 标记」且项数不多，其次任意
   // 「≥3 个 li>button」的 ul。全部不读布局（读布局会在流式输出时卡死 renderer）。
   // 注意：data-tour="sidebar-nav-*" 在真实 DOM 里可能挂在 <span> 上，不在 <button> 上。
-  function navItems(ul) {
-    return ul.querySelectorAll(':scope > li > button, :scope > li > a, :scope > button, :scope > a').length;
+  // 导航行探测（结构无关）。
+  //
+  // 历史教训：老版 Hermes 的侧栏是 shadcn 的 <ul class="gap-px"><li><button>，
+  // 2026-12 的构建改成了 <div class="portal-nav-header"> 直接包一串 <button>（无 li、无 ul、
+  // 没有 data-tour="sidebar-nav-*"）。真机探针实测：全文档只有 2 个 ul（2 项 / 4 项），
+  // tour=0，所以「按 ul>li>button 找」永远找不到 → 入口不出现。
+  //
+  // 现在的作法：不认标签，认「行」的特征 —— 直接子元素里能取出一个 button/a，
+  // 它同时带图标（svg 或 codicon）和非空短文本。按这个找容器，再挑锚点行插进去。
+  // 仍然不读布局（不调 getBoundingClientRect），流式输出时不会卡 renderer。
+  var NAV_HINTS = ['对话', '智能体', '连接', '资源库', '例行任务', '收件箱', '通知', '设置',
+    'Chat', 'Agents', 'Connections', 'Library', 'Routine', 'Inbox', 'Notification', 'Settings',
+    'Skills', 'Messaging', 'Artifacts', 'Market', 'Scheduled', 'Cron'];
+
+  function rowOf(el) {
+    var cand = (el.tagName === 'BUTTON' || el.tagName === 'A') ? el : el.querySelector('button, a');
+    if (!cand) return null;
+    var icon = cand.querySelector('svg, i[class*="codicon"]');
+    if (!icon) return null;
+    var txt = String(cand.textContent || '').replace(/\\s+/g, ' ').trim();
+    if (!txt || txt.length > 24) return null;
+    return { row: el, btn: cand, text: txt };
   }
 
-  function navList() {
-    var lists = document.querySelectorAll('ul');
-    var best = null;
-    var bestScore = -1;
-    for (var i = 0; i < lists.length; i++) {
-      var ul = lists[i];
-      var n = navItems(ul);
-      if (n < 3) continue;
-      var score = 0;
-      try {
-        if (/(^|\s)gap-px(\s|$)/.test(String(ul.className || ''))) score += 3;
-        if (ul.querySelector('[data-tour^="sidebar-nav-"]')) score += 3;
-        // 真实 DOM 里导航行是 <li data-sidebar="menu-item">，会话行不是
-        if (ul.querySelector('[data-sidebar="menu-item"]')) score += 3;
-        if (n <= 12) score += 1; else score -= 2;
-        if (ul.closest && ul.closest('aside, nav, [data-sidebar]')) score += 1;
-      } catch (e) { /* 忽略 */ }
-      if (score > bestScore) { best = ul; bestScore = score; }
+  function rowsOf(el) {
+    var out = [];
+    for (var i = 0; i < el.children.length; i++) {
+      var r = rowOf(el.children[i]);
+      if (r) out.push(r);
     }
-    return best;
+    return out;
+  }
+
+  function hintHits(rows) {
+    var n = 0;
+    for (var i = 0; i < rows.length; i++) {
+      for (var j = 0; j < NAV_HINTS.length; j++) {
+        if (rows[i].text.indexOf(NAV_HINTS[j]) >= 0) { n++; break; }
+      }
+    }
+    return n;
+  }
+
+  function navContainer() {
+    var best = null, bestScore = -1;
+    var all = document.querySelectorAll('div, ul, nav, aside, section');
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (!el.children || el.children.length < 3) continue;
+      var rows = rowsOf(el);
+      if (rows.length < 3) continue;
+      var score = 0;
+      if (rows.length >= 4 && rows.length <= 16) score += 3; else if (rows.length > 24) score -= 3;
+      var hits = hintHits(rows);
+      if (hits >= 3) score += 4; else if (hits >= 1) score += 1;
+      try {
+        if (el.closest && el.closest('aside, nav, [data-sidebar], [data-tour*="sidebar"]')) score += 3;
+        if (el.getAttribute && /nav/i.test(String(el.className || ''))) score += 2;
+      } catch (e) { /* 忽略 */ }
+      if (score > bestScore) { best = el; bestScore = score; }
+    }
+    return bestScore >= 4 ? best : null;
+  }
+
+  function navRows() {
+    var c = navContainer();
+    return c ? rowsOf(c) : [];
+  }
+
+  // 锚点：优先「例行任务 / 定时任务」那一行（桌面端就是它），否则取最后一行
+  var ANCHOR_RE = /例行|定时|Routine|Schedul|Cron|Task/i;
+  function anchorRow(rows) {
+    for (var i = 0; i < rows.length; i++) {
+      if (ANCHOR_RE.test(rows[i].text)) return rows[i];
+    }
+    return rows.length ? rows[rows.length - 1] : null;
   }
 
   function buildButton(proto) {
@@ -171,16 +252,29 @@ function panelSource(reportHtml, meta) {
     } else {
       b.insertAdjacentHTML('afterbegin', ICON);
     }
-    // 文案：把最后一个文本节点换掉（不同语言下都保留行高与排版）
-    var labelSpan = b.querySelector('span');
-    if (labelSpan) { labelSpan.removeAttribute('data-tour'); }
-    var label = labelSpan || b;
-    if (label && label.childNodes.length) {
-      for (var i = 0; i < label.childNodes.length; i++) {
-        if (label.childNodes[i].nodeType === 3 && label.childNodes[i].nodeValue.trim()) {
-          label.childNodes[i].nodeValue = 'hermes-purge';
+    // 文案：换成 hermes-purge。
+    // 真实 DOM 里文本可能嵌在 span > span > 文本这样的多层里（真机实测：只改
+    // querySelector('span') 的直接子文本节点会改不到，行上显示的仍是原标签 Routines）。
+    // 所以用 TreeWalker 找第一个非空文本节点替换。
+    var labelSpan = null;
+    try {
+      var walker = document.createTreeWalker(b, NodeFilter.SHOW_TEXT, null, false);
+      var node = walker.nextNode();
+      while (node) {
+        if (node.nodeValue && node.nodeValue.trim()) {
+          node.nodeValue = 'hermes-purge';
+          labelSpan = node.parentElement;
+          break;
         }
+        node = walker.nextNode();
       }
+    } catch (e) { /* 忽略 */ }
+    if (!labelSpan) {
+      var sp = document.createElement('span');
+      sp.textContent = 'hermes-purge';
+      b.appendChild(sp);
+    } else {
+      try { labelSpan.removeAttribute('data-tour'); } catch (e) {}
     }
     b.addEventListener('click', function (ev) {
       ev.preventDefault();
@@ -191,25 +285,28 @@ function panelSource(reportHtml, meta) {
   }
 
   function inject() {
-    var ul = navList();
-    if (ul) {
-      if (ul.querySelector('[' + MARK + ']')) return true;
-      var lastLi = ul.lastElementChild;
-      if (!lastLi) return false;
-      var btn = lastLi.querySelector('button, a');
-      if (!btn) return false;
-      var li = lastLi.cloneNode(true);           // 克隆整个 <li>，保持列表结构
-      var oldBtn = li.querySelector('button, a');
-      var newBtn = buildButton(btn);
-      if (oldBtn && oldBtn.parentNode) oldBtn.parentNode.replaceChild(newBtn, oldBtn);
-      else li.appendChild(newBtn);
-      li.setAttribute('data-purge-row', '1');
-      madeRow = li;
-      ul.appendChild(li);
-      try { console.info('[hermes-purge] 侧边栏入口已注入（ul>li）'); } catch (e) {}
-      return true;
+    var c = navContainer();
+    if (!c) return false;
+    if (c.querySelector('[' + MARK + ']')) return true;
+    var rows = rowsOf(c);
+    var a = anchorRow(rows);
+    if (!a) return false;
+    var newBtn = buildButton(a.btn);
+    var newRow;
+    if (a.row === a.btn) {
+      newRow = newBtn;                                  // 行本身就是按钮
+    } else {
+      newRow = a.row.cloneNode(true);                    // 行是 li/div 包着按钮：克隆外壳再换按钮
+      var inner = newRow.querySelector('button, a');
+      if (inner && inner.parentNode) inner.parentNode.replaceChild(newBtn, inner);
+      else newRow.appendChild(newBtn);
+      newRow.setAttribute('data-purge-row', '1');
     }
-    return false;
+    madeRow = newRow;
+    if (a.row.parentNode) a.row.insertAdjacentElement('afterend', newRow);
+    else return false;
+    try { console.info('[hermes-purge] 侧边栏入口已注入（' + newRow.tagName.toLowerCase() + '）'); } catch (e) {}
+    return true;
   }
 
   // 失败诊断：一次把页面结构说清楚，免得来回猜
@@ -227,7 +324,7 @@ function panelSource(reportHtml, meta) {
       var lists = document.querySelectorAll('ul');
       for (var i = 0; i < lists.length && cands.length < 6; i++) {
         var ul = lists[i];
-        var n = navItems(ul);
+        var n = ul.children.length;
         if (n < 2) continue;
         cands.push({
           cls: String(ul.className || '').slice(0, 60),
@@ -385,17 +482,14 @@ function panelSource(reportHtml, meta) {
   var madeRow = null;
   var chosenSig = null;   // 记住第一次注入的那个列表的「形状签名」
 
-  function sig(ul) {
+  function sig(el) {
     try {
-      return String(ul.className || '').trim() +
-        (ul.querySelector('[data-sidebar="menu-item"]') ? '|M' : '') +
-        (ul.querySelector('[data-tour^="sidebar-nav-"]') ? '|T' : '') +
-        '|n' + navItems(ul);
+      return el.tagName + '|' + String(el.className || '').trim().slice(0, 40) + '|n' + rowsOf(el).length;
     } catch (e) { return '?'; }
   }
 
   function ensure() {
-    var ul = navList();
+    var ul = navContainer();
     if (!ul) return;
     var s2 = sig(ul);
     // 已经认过一种列表：换了一副样子（比如导航被隐藏、只剩会话列表）就先不注，等它回来
@@ -403,7 +497,7 @@ function panelSource(reportHtml, meta) {
     if (ul.querySelector('[' + MARK + ']') || ul.querySelector('[data-purge-row]')) return;   // 已经在正确列表里
     var elsewhere = document.querySelector('[data-purge-row]') || document.querySelector('[' + MARK + ']');
     if (elsewhere) {                                        // 被 React 挪到别处：挪回来，不重复注入
-      ul.appendChild(elsewhere.nodeName === 'LI' ? elsewhere : (elsewhere.closest('li') || elsewhere));
+      try { ul.appendChild(elsewhere); } catch (e) { /* 忽略 */ }
       return;
     }
     var now = Date.now();
@@ -460,11 +554,13 @@ function install(distDir, opts) {
   new (require('vm').Script)(src, { filename: PANEL_FILE });
   fs.writeFileSync(panel, src, 'utf8');
 
-  const fp = require('crypto').createHash('sha256').update(src).digest('hex').slice(0, 10);
-  const tag = scriptTag(fp);
-  // 幂等：先摘掉任意旧的 purge-panel 标签（含带指纹的），再插新的
+  const tag = inlineScript(src);
+  // 幂等：先摘掉旧注入（外链式 + 内联式都摘），再插新的
   html = html.replace(/[ \t]*<script defer src="\.\/purge-panel\.js[^"]*"><\/script>\r?\n?/g, '');
-  if (html.includes('</body>')) html = html.replace('</body>', '    ' + tag + '\n  </body>');
+  html = html.replace(/[ \t]*<script>\n\/\* hermes-purge 桌面面板[\s\S]*?<\/script>\r?\n?/g, '');
+  // 用函数替换：字符串替换会把注入代码里的 $& / $` / $' 当成特殊模式展开，
+  // 结果是「注入的脚本被替换成页面片段」——真机表现是 SyntaxError、菜单不出现。
+  if (html.includes('</body>')) html = html.replace('</body>', () => '    ' + tag + '\n  </body>');
   else html += '\n' + tag + '\n';
   fs.writeFileSync(idx, html, 'utf8');
   return { distDir, index: idx, panel, patched: true };
@@ -506,7 +602,11 @@ function status(distDir) {
   const panel = path.join(distDir, PANEL_FILE);
   const base = {
     distDir,
-    installed: fs.existsSync(panel) && fs.existsSync(idx) && fs.readFileSync(idx, 'utf8').includes('purge-panel.js'),
+    // 4.2.0 起面板是内联的（base64 + atob）；旧版是外链 purge-panel.js。两种都认。
+    installed: fs.existsSync(idx) && (() => {
+      const html = fs.readFileSync(idx, 'utf8');
+      return html.includes('atob(') || html.includes('purge-panel.js');
+    })(),
     hasBackup: fs.existsSync(idx + BAK_SUFFIX),
   };
   const snap = snapshotInfo(distDir);
@@ -533,4 +633,184 @@ function isStale(distDir, currentVersion) {
   return String(info.snapshotVersion) !== String(currentVersion);
 }
 
-module.exports = { findDists, install, sync, uninstall, status, snapshotInfo, isStale, panelSource, PANEL_FILE, scriptTag };
+module.exports = {
+  findAsars, asarApi, asarCli, resignApp, appOfDist, asarHasPanel, asarStatus, asarInstall, asarSync, asarUninstall, findDists, install, sync, uninstall, status, snapshotInfo, isStale, panelSource, PANEL_FILE, scriptTag };
+
+/* ─────────────────── 打包版（app.asar）───────────────────
+ *
+ * 2026-12 起 Hermes 桌面端的 renderer 被打进 `Contents/Resources/app.asar`，
+ * `app.asar.unpacked/` 只剩原生模块。往 unpacked 里注入「看着成功、界面没变化」——
+ * 用户看到的就是「菜单不见了」。所以打包版必须改 asar 本体：
+ *   解包 → 在 dist/index.html 注入一行 → 重新打包
+ * 用宿主自带的 @electron/asar（apps/desktop/node_modules 里就有），不额外拉依赖。
+ */
+
+const ASAR_BAK_SUFFIX = '.purge-bak';
+
+/** 找出所有打包版 asar（mac .app / win resources / linux resources） */
+function findAsars(target) {
+  const out = [];
+  const add = (file) => { if (fs.existsSync(file) && !out.includes(file)) out.push(file); };
+  const rel = path.join(target, 'apps', 'desktop', 'release');
+  if (!fs.existsSync(rel)) return out;
+  for (const name of fs.readdirSync(rel)) {
+    const base = path.join(rel, name);
+    add(path.join(base, 'Hermes.app', 'Contents', 'Resources', 'app.asar'));   // mac
+    add(path.join(base, 'resources', 'app.asar'));                             // win / linux
+  }
+  // 安装到 ~/Applications、/Applications、Programs 的那份
+  const bases = process.env.HERMES_PURGE_NO_GLOBAL_APPS === '1' ? [] : [
+    '/Applications', path.join(os.homedir(), 'Applications'),
+    process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Programs'),
+  ].filter(Boolean);
+  for (const base of bases) {
+    let names = [];
+    try {
+      names = fs.readdirSync(base, { withFileTypes: true })
+        .filter((e) => e.isDirectory() && /hermes/i.test(e.name)).map((e) => e.name);
+    } catch (e) { names = []; }
+    for (const n of names) {
+      add(path.join(base, n, 'Contents', 'Resources', 'app.asar'));
+      add(path.join(base, n, 'resources', 'app.asar'));
+    }
+  }
+  return out;
+}
+
+/** 宿主自带的 @electron/asar（4.x：extractAll / createPackage） */
+function asarApi(target) {
+  const cands = [
+    path.join(target, 'apps', 'desktop', 'node_modules', '@electron', 'asar'),
+    path.join(target, 'node_modules', '@electron', 'asar'),
+  ];
+  // @electron/asar 4.x 是 ESM（package.json type=module、exports 指向 lib/asar.js），
+  // 直接 require 目录会 MODULE_NOT_FOUND。所以按「目录 → 子路径 → 裸包名」逐个试，
+  // 目录那种在 3.x（CJS）上还有效，不能直接删掉。
+  for (const c of cands) {
+    for (const entry of [c, path.join(c, 'lib', 'asar.js')]) {
+      try { return require(entry); } catch (e) { /* 下一个 */ }
+    }
+  }
+  for (const entry of ['@electron/asar', '@electron/asar/lib/asar.js']) {
+    try { return require(entry); } catch (e) { /* 下一个 */ }
+  }
+  return null;
+}
+
+/** 宿主自带的 asar CLI（4.x 的 createPackage 是 async，同步 CLI 更省事） */
+function asarCli(target) {
+  const cands = [
+    path.join(target, 'apps', 'desktop', 'node_modules', '.bin', 'asar'),
+    path.join(target, 'node_modules', '.bin', 'asar'),
+  ];
+  for (const c of cands) if (fs.existsSync(c)) return c;
+  return null;
+}
+
+/** macOS：注入改了 .app 里的文件，必须重新 adhoc 签名，否则 hardened runtime 直接杀进程 */
+function resignApp(appPath) {
+  if (process.platform !== 'darwin') return { ok: true, skipped: 'not-mac' };
+  if (!fs.existsSync(appPath)) return { ok: false, reason: 'no-app' };
+  const { spawnSync } = require('child_process');
+  const sg = spawnSync('codesign', ['--force', '--deep', '--sign', '-', appPath], { encoding: 'utf8' });
+  if (sg.status !== 0) return { ok: false, reason: 'codesign-failed: ' + String(sg.stderr || '').slice(0, 160) };
+  const vf = spawnSync('codesign', ['--verify', '--verbose=2', appPath], { encoding: 'utf8' });
+  const out = String((vf.stderr || '') + (vf.stdout || ''));
+  return { ok: vf.status === 0, app: appPath, detail: out.split('\n').find((l) => /valid on disk|not signed|invalid/.test(l)) || '' };
+}
+
+/** 从 dist 目录反推 .app 包路径（mac） */
+function appOfDist(distDir) {
+  const m = /^(.*?\.app)[\/]Contents\//.exec(distDir);
+  return m ? m[1] : null;
+}
+
+/** asar 里是否已经有我们的面板
+ *
+ * 注意：@electron/asar 4.x 的 `listPackage` 按文件名缓存头部，同一进程里
+ * 「重打包 → 再 list」会拿到旧清单（实测：文件已从 634B 变 19071B，list 还是旧的）。
+ * 所以有 CLI 时一律用 `asar list`，模块只做兜底。
+ */
+function asarHasPanel(asarFile, api, cli) {
+  if (cli) {
+    const r = require('child_process').spawnSync(cli, ['list', asarFile], { encoding: 'utf8' });
+    if (r.status === 0) return /\/dist\/purge-panel\.js\s*$/m.test(r.stdout);
+  }
+  try { return api.listPackage(asarFile).some((p) => /\/dist\/purge-panel\.js$/.test(p)); }
+  catch (e) { return false; }
+}
+
+function asarStatus(asarFile, api, cli) {
+  const bak = asarFile + ASAR_BAK_SUFFIX;
+  // dist 被标成 unpacked 时，Electron 读的是 <asar>.unpacked/dist，面板也就注在那里，
+  // asar 本体不需要（也不该）改动。这种情况算「已安装」，并标明走的是 unpacked。
+  const unpackedIdx = path.join(asarFile + '.unpacked', 'dist', 'index.html');
+  if (fs.existsSync(unpackedIdx)) {
+    const html = fs.readFileSync(unpackedIdx, 'utf8');
+    if (html.includes('atob(') || html.includes('purge-panel.js')) {
+      return { asar: asarFile, installed: true, via: 'unpacked', hasBackup: fs.existsSync(unpackedIdx + BAK_SUFFIX), api: !!(api || cli) };
+    }
+  }
+  const has = (api || cli) ? asarHasPanel(asarFile, api, cli) : false;
+  return { asar: asarFile, installed: has, via: has ? 'asar' : null, hasBackup: fs.existsSync(bak), api: !!(api || cli) };
+}
+
+/** 解包 → 注入 → 重打包（幂等：每次都从备份或原包重新解） */
+function asarInstall(asarFile, api, opts) {
+  if (!api) return { ok: false, reason: 'no-asar-module' };
+  const cli = opts && opts.cli;
+  if (!cli) return { ok: false, reason: 'no-asar-cli' };
+  // dist 在 asar 里被标成 unpacked（1297 条）时，Electron 实际读的是
+  // app.asar.unpacked/dist —— 直接改那里即可，不用重打包 asar。
+  // 重打包会改 asar 字节，破坏 Info.plist 里的 ElectronAsarIntegrity，反而起不来。
+  if (fs.existsSync(path.join(asarFile + '.unpacked', 'dist', 'index.html'))) {
+    return { ok: true, skipped: 'unpacked-preferred', asar: asarFile };
+  }
+  const bak = asarFile + ASAR_BAK_SUFFIX;
+  if (!fs.existsSync(bak)) fs.copyFileSync(asarFile, bak);   // 只备份一次原始包
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hp-asar-'));
+  try {
+    // @electron/asar 4.x 按「归档文件名 + .unpacked」找外部文件目录：
+    // 从 app.asar.purge-bak 解包时会去找 app.asar.purge-bak.unpacked（不存在）。
+    // 所以在临时目录里给它一份同名副本 + 同样的 .unpacked 目录，再解包。
+    const stage = path.join(tmp, 'stage');
+    fs.mkdirSync(stage, { recursive: true });
+    const staged = path.join(stage, 'app.asar');
+    fs.copyFileSync(bak, staged);
+    const unpackedSrc = asarFile + '.unpacked';
+    if (fs.existsSync(unpackedSrc)) {
+      fs.cpSync(unpackedSrc, staged + '.unpacked', { recursive: true, dereference: true });
+    }
+    const outDir = path.join(tmp, 'out');
+    fs.mkdirSync(outDir, { recursive: true });
+    const { spawnSync } = require('child_process');
+    const ex = spawnSync(cli, ['extract', staged, outDir], { encoding: 'utf8' });
+    if (ex.status !== 0) return { ok: false, reason: 'extract-failed: ' + String(ex.stderr || '').slice(0, 120) };
+    const dist = path.join(outDir, 'dist');
+    if (!fs.existsSync(path.join(dist, 'index.html'))) return { ok: false, reason: 'no-dist-in-asar' };
+    install(dist, opts);
+    const out = asarFile + '.new';
+    const pk = spawnSync(cli, ['pack', outDir, out], { encoding: 'utf8' });
+    if (pk.status !== 0) return { ok: false, reason: 'pack-failed: ' + String(pk.stderr || '').slice(0, 120) };
+    if (!fs.existsSync(out)) return { ok: false, reason: 'pack-no-output' };
+    fs.renameSync(out, asarFile);
+    return { ok: true, asar: asarFile };
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+function asarSync(asarFile, api, opts) {
+  if (!api) return { ok: false, reason: 'no-asar-module' };
+  const bak = asarFile + ASAR_BAK_SUFFIX;
+  if (!fs.existsSync(bak)) return { ok: false, reason: 'not-installed' };
+  return asarInstall(asarFile, api, opts);
+}
+
+function asarUninstall(asarFile) {
+  const bak = asarFile + ASAR_BAK_SUFFIX;
+  if (!fs.existsSync(bak)) return { ok: false, reason: 'no-backup' };
+  fs.copyFileSync(bak, asarFile);
+  fs.rmSync(bak, { force: true });
+  return { ok: true, asar: asarFile };
+}
