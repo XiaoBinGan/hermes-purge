@@ -1,5 +1,36 @@
 # Changelog
 
+## 4.3.2 —— 新版 Hermes（目录重构）兼容性验证：0 drifted
+
+上游 `main` 把一批模块搬了家（2026-12 的重构），我们用最新源码树做了**只读探测**，结论写在这里：
+
+| 旧位置（4.3.1 主锚写的） | 新位置 | 我们的 cap | 探测结果 |
+|---|---|---|---|
+| `tools/threat_patterns.py` | `approval/threat_patterns.py` | C22 / C22b | **pending（找到锚点）** |
+| `tools/file_tools_write_guards.py` | `tools/builtin/files/guards.py` | C33–C39 | **pending** |
+| `tools/mcp_tool_schema.py` | `tools/mcp/schema.py` | C24 | **pending** |
+| `tools/skills_guard.py` | 同路径，行号变 | C23 / C23b / C31 / C31b | **pending** |
+
+探测命令（只读，不写盘）：
+
+```bash
+node bin/purge.js status --target=<最新 hermes 源码树>
+# → caps 79 · applied 0 · pending 66 · drifted 0
+```
+
+**0 drifted 是关键**：`drifted` = 锚点找不到；`pending` = 锚点找到了、只是还没打补丁。
+说明 AST 层（按符号名全树定位）本来就抗这种目录重构，文本层的主锚虽然指向旧路径，
+但 AST 先成功就不会走到它。所以 4.3.x 对最新 Hermes 不需要重写锚点。
+
+### 但「更新宿主」不等于「打补丁」
+
+新版 `pyproject.toml` 的依赖行从 197 → **211**（多 14 行）。直接覆盖宿主源码而不装依赖，
+`import` 会失败 —— 所以这版**只记录兼容性，不自动替换宿主**。
+正确顺序是：`purge revert` → 更新源码 → `pip install -e .`（或按 pm 的方式装）→ `purge apply`。
+
+另一个发现：本机 `git fetch` 走 `git@github.com:` 与 `https://github.com/...git` 都被
+`Recv failure: Connection was reset` 掐断（`api.github.com` / `codeload.github.com` 正常），
+所以更新宿主源码要用 codeload 的 tarball，而不是 `git pull`。
 ## 4.3.1 —— Windows 适配：`npm test` 链的 POSIX 前缀（不影响 mac）
 
 Windows 上 `npm test` 只跑完前 7 组就断：
