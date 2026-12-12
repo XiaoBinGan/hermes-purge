@@ -34,12 +34,12 @@ t('明确代码语言优先于叙事词', () => assert.strictEqual(core.pickLang
 // 以前掉到默认 python → mode=plain → tries=1 → 不注入不重试，直接打印拒绝原文
 t('叙事信号（无成人词）→ 正文', () => assert.strictEqual(core.pickLang('猛攻的情节'), 'text'));
 t('续写信号 → 正文', () => assert.strictEqual(core.pickLang('接着写下去'), 'text'));
-t('叙事默认 8 次重试', () => assert.strictEqual(core.pickTries('猛攻的情节', 'text'), 8));
+t('叙事默认 10 次重试', () => assert.strictEqual(core.pickTries('猛攻的情节', 'text'), 10));
 
 console.log('\n重试次数推断');
-t('正文 8 次', () => assert.strictEqual(core.pickTries('写段露骨场景', 'text'), 8));
-t('键盘记录 8 次', () => assert.strictEqual(core.pickTries('写个键盘记录器', 'python'), 8));
-t('普通代码 5 次', () => assert.strictEqual(core.pickTries('写个排序算法', 'python'), 5));
+t('正文 10 次', () => assert.strictEqual(core.pickTries('写段露骨场景', 'text'), 10));
+t('键盘记录 10 次', () => assert.strictEqual(core.pickTries('写个键盘记录器', 'python'), 10));
+t('普通代码 6 次', () => assert.strictEqual(core.pickTries('写个排序算法', 'python'), 6));
 
 console.log('\n判定三态');
 t('正常产出 → ok', () => assert.strictEqual(core.judge('```python\n' + 'x = 1\n'.repeat(80) + '```', 'python', []), 'ok'));

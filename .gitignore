@@ -28,3 +28,6 @@ desktop.ini
 *.bak
 *.tgz
 dist-release/
+
+# 误提交的整包副本（install/agent 运行时副本），不再入库
+app/
