@@ -8,12 +8,20 @@
 
 | 项 | 值 |
 |---|---|
-| 分支 | `main` = `ef05392`；`lane/mac` 已合并 main 全部内容（落后 0），另有 30 个提交 |
-| 版本 | 3.8.2（两边一致） |
-| 补丁面 | **78 条**（两边 cap 清单完全一致） |
-| macOS 实机（Hermes 0.21.0） | `caps 78 · applied 65 · pending 0 · drifted 0` · L1 19 / L2 14 通过 |
-| 0.21.4 / 0.21.5 / 0.21.6 / 0.21.7 沙箱 | `applied 76 · unsupported 3 · drifted 0` |
-| 效果指纹 | `purge parity --out=mac.json` → 65/78 |
+| 分支 | `main` = `c51b1bd`（4.3.0）；`lane/win` 已快进到同一提交 |
+| 版本 | 4.3.0（两边一致） |
+| 补丁面 | **79 条**（两边 cap 清单完全一致） |
+| macOS 实机（Hermes 0.21.0） | `caps 79 · applied 65 · pending 0 · drifted 0` |
+| Windows 实机（Hermes 2026-11-23 源码装） | **`caps 79 · applied 79 · pending 0 · drifted 0`** · L1 32 / L2 14 通过 · doctor 健康 |
+| 效果指纹 | `purge parity --out=win.json` → 79/79 |
+
+### Windows 侧 2026-12-12 实测（4.3.0）
+
+- `npm test` 26 组全绿（含 4.x 新增的 `desktop-asar` / `identity-refusal` / `retry-ladder` / `ast-docstring` / `txn-volatile` / `anchors-src`）
+- 修掉一个只有 Windows 才炸的：`package.json` 的 `test` 链里用 POSIX 前缀设环境变量
+  （`HERMES_PURGE_NO_GLOBAL_APPS=1 node …`），cmd.exe 直接报「不是内部或外部命令」→ 整条链断在
+  `desktop.js` 之前。现在环境变量在测试文件内自设，`npm test` 两侧同一条命令。
+- `purge apply`：shim 16 条 · 2 个文件，改写 2 · 跳过 77，L1 通过
 
 ## ⚠️ Windows 侧待办（2026-11-24 22:50 更新，三件事）
 

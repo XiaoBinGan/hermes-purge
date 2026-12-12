@@ -13,6 +13,9 @@
  *
  * 需要宿主自带的 @electron/asar（模块 + CLI）；没有就整组跳过，不制造假红。
  */
+// 见 test/desktop.js 顶部：POSIX 前缀在 Windows 的 npm script 里不成立，测试内自设。
+process.env.HERMES_PURGE_NO_GLOBAL_APPS = '1';
+
 const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
