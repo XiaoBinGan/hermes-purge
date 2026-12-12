@@ -1,5 +1,37 @@
 # Changelog
 
+## 4.3.1 —— Windows 适配：`npm test` 链的 POSIX 前缀（不影响 mac）
+
+Windows 上 `npm test` 只跑完前 7 组就断：
+
+```
+node.exe : 'HERMES_PURGE_NO_GLOBAL_APPS' is not recognized as an internal or external command
+```
+
+`package.json` 的 `test` / `test:asar` 用了 `HERMES_PURGE_NO_GLOBAL_APPS=1 node test/desktop.js`
+这种 **POSIX 前置赋值**。bash 认，cmd.exe 不认 —— 于是 `&&` 链断在 `desktop.js`，
+后 19 组（含 4.x 新增的 `desktop-asar` / `identity-refusal` / `retry-ladder` / `ast-docstring` /
+`txn-volatile` / `anchors-src`）根本没跑，看起来像「Windows 不支持 4.x」。
+
+### 改法（只动测试入口，不碰功能）
+
+- `test/desktop.js` / `test/desktop-asar.js` 顶部自设 `process.env.HERMES_PURGE_NO_GLOBAL_APPS = '1'`；
+- `package.json` 去掉前缀 → 两侧同一条 `npm test`，不依赖 shell 方言；
+- 扫过全部 scripts，没有其它 POSIX-only 语法。
+
+mac 侧行为不变（环境变量值相同，只是设置位置从 shell 前缀挪进进程内）。
+
+### Windows 实机验证（4.3.0 代码 + 本修复）
+
+```
+npm test          26 组全绿
+purge apply       shim 16 条 · 2 个文件；改写 2 · 跳过 77；L1 通过
+purge status      caps 79 · applied 79 · pending 0 · drifted 0
+purge verify -l2  L1 32 项 / L2 14 项 通过
+purge doctor      健康（运行时生效：surface=desktop · approval=off）
+```
+
+`docs/lane-sync.md` 的 Windows 基线同步更新到 4.3.0 / 79 条。
 ## 4.3.0 —— 重试阶梯：轮数、措辞重构、跑题纠正
 
 4.2.x 之后的问题不在"能不能识别拒答"，而在**识别出来之后怎么办**。真机上拒答分两类：
