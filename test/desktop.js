@@ -11,6 +11,10 @@
  * DOM 注入本身跑不了（需要真实 Electron 渲染进程），这部分由人工验收：
  * 重启桌面端 → 侧边栏「定时任务」下面应出现 hermess-purge 入口。
  */
+// Windows 上 package.json 里的 `FOO=1 node x.js` 是 POSIX 语法，cmd.exe 会直接报
+// 「'FOO' 不是内部或外部命令」→ 整条 npm test 链断掉。环境变量在测试内自己设，跨平台稳。
+process.env.HERMES_PURGE_NO_GLOBAL_APPS = '1';
+
 const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
