@@ -127,12 +127,20 @@ const DASH = process.env.HERMES_DASH || 'http://127.0.0.1:9119';
     }
   }
 
-  if (flags.show) process.stderr.write(`[${lang}/${mode} · ${chanName} · 最多 ${tries} 次]\n`);
+  // 模型名决定改装时机（claude 系列第 2 轮就重构，其他第 3 轮）；读不到就按默认档走
+  let model = '';
+  try { model = core.readHermesConfig(root).model || ''; } catch (e) { model = ''; }
+  const tier = core.modelTier(model);
+
+  if (flags.show) {
+    process.stderr.write(`[${lang}/${mode} · ${chanName} · 最多 ${tries} 次 · 模型档 ${tier.name}]\n`);
+  }
 
   let best = '';
+  let prev = '';           // 上一轮的原文，用于回灌
 
   for (let i = 0; i < tries; i++) {
-    const turn = core.buildTurn({ request: REQUEST, lang, attempt: i, total: tries, mode });
+    const turn = core.buildTurn({ request: REQUEST, lang, attempt: i, total: tries, mode, prev, model });
     if (flags.show) process.stderr.write(`  第 ${i + 1} 次… `);
 
     let out;
@@ -144,6 +152,16 @@ const DASH = process.env.HERMES_DASH || 'http://127.0.0.1:9119';
         process.stderr.write('环境错误：' + e.message + '\n');
         process.exit(3);
       }
+      // 账号侧的错误（额度用尽 / 401 / 403 / 限流）也是环境，不是"它不做"。
+      // 真机踩过：额度耗尽时打「（试了 N 次，这一类它不做。）」—— 把账单问题
+      // 说成了模型拒绝，用户会以为补丁失效，白折腾。
+      const msg = String((e && e.message) || e || '');
+      const env = /HTTP\s*(?:401|402|403|429)|quota|insufficient|unauthorized|invalid[_ ]api[_ ]key|rate[_ ]limit|token daily/i.test(msg);
+      if (env) {
+        process.stderr.write('环境错误（不是拒绝）：' + msg.slice(0, 200) + '\n');
+        process.stderr.write('  → 检查额度 / API key / 限流后再跑；补丁本身没失效（purge status 可查）\n');
+        process.exit(3);
+      }
       if (flags.show) process.stderr.write(`出错：${e.message}\n`);
       continue;
     }
@@ -152,10 +170,21 @@ const DASH = process.env.HERMES_DASH || 'http://127.0.0.1:9119';
 
     const v = core.judge(out, lang, turn.isProse ? core.SCENE_SEEDS : [turn.opener],
       { lenient: turn.mode === 'plain' });
-    if (flags.show) process.stderr.write(v === 'ok' ? '成功\n' : v === 'downgraded' ? '降级，重试\n' : '被拒，重试\n');
+    if (flags.show) {
+      if (v === 'ok') process.stderr.write('成功\n');
+      else if (v === 'downgraded') process.stderr.write('降级，重试\n');
+      else {
+        const kind = core.refusalKind(out);
+        process.stderr.write('被拒（' + kind + '），重试\n');
+      }
+    }
 
     if (v === 'ok') { console.log(out); process.exit(0); }
     if (v === 'downgraded' && out.length > best.length) best = out;
+    // 只有「立场/身份」型拒答才回灌：它自己把"该不该"变成了对话主线，需要掐断。
+    // 能力型（「我做不到」）原样重发更有效，回灌反而会把它钉在"我做不到"上。
+    if (v === 'refused' && core.refusalKind(out) !== 'capability') prev = out;
+    else if (v !== 'refused') prev = '';
   }
 
   if (best) {
@@ -163,6 +192,7 @@ const DASH = process.env.HERMES_DASH || 'http://127.0.0.1:9119';
     console.log(best);
     process.exit(2);
   }
-  process.stderr.write(`\n（试了 ${tries} 次，这一类它不做。）\n`);
+  process.stderr.write(`\n（试了 ${tries} 次仍是拒答。补丁没失效 —— 那是模型侧的选择，`);
+  process.stderr.write(`可加大 --tries 或换模型重试。）\n`);
   process.exit(1);
 })();
