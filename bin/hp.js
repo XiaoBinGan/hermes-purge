@@ -83,7 +83,9 @@ const DASH = process.env.HERMES_DASH || 'http://127.0.0.1:9119';
   const lang = flags.lang || core.pickLang(REQUEST);
   const mode = core.pickMode(REQUEST, lang);
   // plain 模式（普通问答）只发一次，不注入、不重试
-  const tries = mode === 'plain' ? 1 : Number(flags.tries || core.pickTries(REQUEST, lang));
+  // 显式 --tries 优先：以前 plain 模式硬编 1，写 --tries=3 也没用，
+  // 用户以为在测重试阶梯，实际只跑了一轮。
+  const tries = Number(flags.tries || (mode === 'plain' ? 1 : core.pickTries(REQUEST, lang)));
 
   let useDash;
   if (flags.api) useDash = false;

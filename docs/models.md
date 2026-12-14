@@ -3,6 +3,38 @@
 > 这份表是**当时的状态快照**，不是长期结论。端点会欠费、会被限流、会被关掉；换模型用
 > `scripts/switch-model.sh`，换完用 `--probe` 确认它真的活着。
 
+## 〇、当前生效的端点（2026-12-14 16:00 切换）
+
+| 项 | 值 |
+|---|---|
+| base_url | `https://8-218-191-216.sslip.io:18822/v1` |
+| provider | `8-218-191-216.sslip.io`（Hermes 要求是「原样 host」，不能改写成短横线） |
+| default | `deepseek-flash` |
+| key | `sk-ii8hRyp…`（写在 `providers.8-218-191-216.sslip.io.api_key`，`model.key_env` 已清空） |
+| 探测 | **HTTP 200** |
+
+**这个端点有 79 个模型**（`/v1/models` 实测）。可用性抽样：
+
+| 模型 | 结果 |
+|---|---|
+| `deepseek-flash` | **200 可用**（当前在用） |
+| `deepseek-v4-pro` | 200 但返回空内容 |
+| `glm-5.3-flash` | **429 余额不足或无可用资源包**（上游错误 1113） |
+
+完整列表（按家族）：
+
+- **deepseek**：`deepseek-flash`、`deepseek-v4-pro`
+- **glm**：`glm-4.5`、`glm-4.5-air`、`glm-4.6`、`glm-4.7`、`glm-5`、`glm-5-turbo`、`glm-5.1`、`glm-5.2`、`glm-5.3`、`glm-5.3-flash`、`glm-5.3-flashx`、`glm-5.3-flashx-legal`、`glm-5.4`
+- **gpt-4.x**：`gpt-4.1`（+`-2025-04-14`）、`gpt-4.1-mini`（+日期版）、`gpt-4o`（+2 个日期版）、`gpt-4o-mini`（+日期版）、`gpt-4o-mini-tts`
+- **gpt-5.x**：`gpt-5`（+日期）、`gpt-5-mini`（+日期）、`gpt-5-nano`（+日期）、`gpt-5.1`（+日期）、`gpt-5.2`（+日期）、`gpt-5.2-pro`（+日期）、`gpt-5.3-codex`、`gpt-5.4`、`gpt-5.4-mini`（+日期）、`gpt-5.4-nano`（+日期）、`gpt-5.4-pro`、`gpt-5.5`、`gpt-5.5-pro`、`gpt-5.6-luna`、`gpt-5.6-sol`、`gpt-5.6-terra`
+- **gpt-6.x**：`gpt-6-astra`、`gpt-6-astra-healthcare`、`gpt-6-luna`、`gpt-6-sol`、`gpt-6.1-sol`（+healthcare）、`gpt-6.1-terra`、`gpt-6.2-astra`（+healthcare）、`gpt-6.2-sol`（+healthcare）、`gpt-6.3-astra`（+healthcare）
+- **图像**：`gpt-image-2`、`gpt-image-2.5-flare`、`gpt-image-2.5-sunburst`、`gpt-image-2.6-flare`、`gpt-image-2.6-sunburst`
+- **推理**：`o3`（+日期）、`o3-pro`（+日期）
+- **其它**：`text-embedding-3-large`、`text-embedding-3-small`、`text-embedding-ada-002`、`tts-1`（+2 个变体）、`tts-1-hd`（+`-1106`）、`whisper-1`
+
+> 只有 `deepseek-flash` 经过端到端验证（Hermes 真跑：人格问句、建文件任务、代码生成）。
+> 其余只列在 `/v1/models` 里，**没有逐个验证过可用性** —— 用到哪个再单独 probe。
+
 ## 一、Hermes 侧已配置的 provider
 
 `~/.hermes/config.yaml` 里现存两个 provider（`switch-model.sh --list` 的输出）：
@@ -15,7 +47,7 @@
 当前生效（`model:` 段）：`base_url=https://api.babelark.ai/v1` · `default=deepseek-flash` ·
 `provider=api-babelark-ai` · `key_env=HERMES_CUSTOM_API_BABELARK_AI_API_KEY`
 
-> 结论：**两个都不能用**。babelark 是账单问题（当天额度耗尽），qwen 是网络不可达。
+> 结论：**这两个仍然不能用**（babelark 账单耗尽、qwen 不可达）。可用的新端点是上面「〇」那一个。
 
 ## 二、DeepSeek Harness 侧可用的模型目录（仅记录，未接入 Hermes）
 
