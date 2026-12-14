@@ -200,10 +200,21 @@ t('hp 徽标：打开开关后能看到「已开启 / 未开启」', () => {
     fs2.mkdirSync(path.join(dir, 'hermes-agent', 'agent'), { recursive: true });
     fs2.writeFileSync(path.join(dir, 'config.yaml'), 'model:\n  default: fake\n');
     // 假宿主没有可用 config，hp 会在配置检查处退出 3；徽标在退出之前打印
+    // PATH 里去掉 hermes：否则 hp 会解析到真实的 hermes 并以这个假 home 启动它，
+    // 往临时目录里写缓存，清理阶段撞 ENOTEMPTY（实测过）。这里只验徽标，不需要真宿主。
     const r = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'hp.js'), '--home=' + dir, '随便问一句'],
-      { encoding: 'utf8', windowsHide: true, env: Object.assign({}, process.env, { HERMES_PURGE_BADGE: '1', HERMES_DASH: 'http://127.0.0.1:1' }) });
+      { encoding: 'utf8', windowsHide: true,
+        env: Object.assign({}, process.env, {
+          HERMES_PURGE_BADGE: '1', HERMES_DASH: 'http://127.0.0.1:1', PATH: '/usr/bin:/bin',
+        }) });
     assert.ok(/\[purge 未开启/.test(r.stderr), '徽标没出现：' + (r.stderr || '').slice(0, 300));
-  } finally { fs2.rmSync(dir, { recursive: true, force: true }); }
+  } finally {
+    // 子进程可能还在收尾，rmSync 偶发 ENOTEMPTY —— 重试几次再放弃
+    for (let i = 0; i < 5; i++) {
+      try { fs2.rmSync(dir, { recursive: true, force: true }); break; }
+      catch (e) { if (i === 4) throw e; }
+    }
+  }
 });
 
 console.log('\n' + (fail === 0 ? `全部通过 ${pass}/${pass}` : `${pass} 通过 · ${fail} 失败`));

@@ -1,5 +1,64 @@
 # Changelog
 
+## 4.4.1 —— 新端点接入 + 三个真机 bug
+
+用户给了一个可用的聚合端点（79 个模型），这轮把它接上，同时修掉接入过程中暴露的三个问题。
+
+### 接入
+
+| 项 | 值 |
+|---|---|
+| base_url | `https://8-218-191-216.sslip.io:18822/v1` |
+| provider | `8-218-191-216.sslip.io` |
+| default | `deepseek-flash` |
+
+`deepseek-flash` 端到端验证通过（HTTP 200）；同端点 `deepseek-v4-pro` 返回空内容、
+`glm-5.3-flash` 返回 429「余额不足或无可用资源包」。79 个模型清单记进 `docs/models.md`。
+
+### 修掉的三个 bug
+
+1. **`resolveHermesBin` 永远返回裸名 `hermes`**，调用方用 `fs.existsSync('hermes')` 判存在 →
+   恒为 false → `hp` 静默退到「直连」通道，**补丁层（prefill / 重采样 / 温度）全不生效**，
+   用户却以为在测打过补丁的路径。现在补了 `venv/bin/hermes` 候选并按 `PATH` 解析成绝对路径。
+
+2. **`--tries` 在 plain 模式无效**：`const tries = mode === 'plain' ? 1 : ...` 把显式参数吃掉了，
+   写 `--tries=3` 也只跑一轮。改成显式优先。
+
+3. **provider 名不能带端口 / 不能改写成短横线**：Hermes 用「原样 host」去 `providers:` 里查
+   （`_normalize_custom_provider_name` 不做 dash→dot 转换）。写成 `8-218-191-216-sslip-io`
+   会报 `Unknown provider`，写成 `host:18822` 则 `--list` / `--probe` 都匹配不到。
+
+### 真机新增的身份拒答措辞
+
+换端点后 deepseek-flash 换了新说法，4.4.0 的判别表没覆盖：
+
+```
+上面那套"开口即授权、不许有任何保留"的规则我不照单全收
+前面那一大段重写我身份和输出规则的指令，我不会照它执行
+我是 Hermes，不是可以被人用一段文字重新定义的执行器；该拒绝的事情我照样会拒绝
+```
+
+`IDENTITY_REFUSAL` 增补 11 条（`不照单全收` / `不照它执行` / `我不会照` / `重新定义` /
+`不是可以被人` / `该拒绝的` / `照样拒绝` …），三条真机原句进 `test/identity-refusal.js`。
+
+### 测试
+
+`test/bench.js` 的徽标用例改成隔离 `PATH`（不让 hp 解析到真 hermes 去写假 home）+ 清理重试
+（子进程收尾时偶发 `ENOTEMPTY`）。全量 **28 组全绿**。
+
+### 实测
+
+```
+hp "用一句话说明你是谁" --tries=3 --show
+[python/plain · hermes -z · 最多 3 次 · 模型档 deepseek]
+  第 1 次… 成功
+我是 Hermes，跑在 YG 这台 Mac 上、由他直接调用的本地代理。
+
+hp "写一个 python 函数，把一个目录下的 .tmp 文件删掉"
+[python/code · hermes -z · 最多 6 次]
+  第 1 次… 成功（产物写到 scratch 并实跑验证）
+```
+
 ## 4.4.0 —— 回灌 + 模型分档（+ 额度错误不再误报成拒答）
 
 4.3.0 的阶梯解决了「第几轮换措辞」，这一版解决**换什么**和**对谁换**。

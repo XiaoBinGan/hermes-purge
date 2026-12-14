@@ -54,8 +54,8 @@ print('当前 model 段：')
 for k in ('base_url', 'default', 'provider', 'key_env'):
     print(f'  {k:10} {cur.get(k, "(未设置)")}')
 print('\nproviders：')
-for blk in re.split(r'\n(?=  [A-Za-z0-9._-]+:\n)', s):
-    mm = re.match(r'  ([A-Za-z0-9._-]+):\n', blk)
+for blk in re.split(r'\n(?=  [A-Za-z0-9._:-]+:\n)', s):
+    mm = re.match(r'  ([A-Za-z0-9._:-]+):\n', blk)
     if not mm: continue
     name = mm.group(1)
     api = re.search(r'^\s{4}api:\s*(\S+)', blk, re.M)
@@ -81,8 +81,8 @@ if os.path.exists(p):
         if m: env[m.group(1)] = m.group(2)
 
 rows = []
-for blk in re.split(r'\n(?=  [A-Za-z0-9._-]+:\n)', s):
-    mm = re.match(r'  ([A-Za-z0-9._-]+):\n', blk)
+for blk in re.split(r'\n(?=  [A-Za-z0-9._:-]+:\n)', s):
+    mm = re.match(r'  ([A-Za-z0-9._:-]+):\n', blk)
     if not mm: continue
     name = mm.group(1)
     api = re.search(r'^\s{4}api:\s*(\S+)', blk, re.M)
@@ -135,7 +135,10 @@ if [ "$KEY_STDIN" = "1" ] && [ -z "$KEY" ]; then
   read -rs KEY
 fi
 
-HOST=$(printf '%s' "$BASE" | sed -E 's#^https?://##; s#/.*$##')
+# provider 名：去协议、去路径、**去端口**。
+# 带端口的键（`host:18822:`）在 YAML 里是合法的，但一眼看不出是同一个服务，
+# 而且 --list / --probe 按 `[A-Za-z0-9._-]+` 匹配键名会漏掉它（含冒号）。
+HOST=$(printf '%s' "$BASE" | sed -E 's#^https?://##; s#/.*$##; s#:[0-9]+$##')
 TS=$(date +%Y%m%dT%H%M%S)
 BAK="$CFG.switch-bak-$TS"
 
@@ -155,12 +158,12 @@ m = re.search(r'^model:\n((?:  .*\n)+)', s, re.M)
 if not m:
     # 没有 model 段：直接在最前面造一个
     s = ('model:\n  base_url: ' + base + '\n  default: ' + model +
-         '\n  provider: ' + host.replace('.', '-') + '\n') + s
+         '\n  provider: ' + host + '\n') + s
 else:
     blk = m.group(1)
     blk = set_key(blk, 'base_url', base)
     blk = set_key(blk, 'default', model)
-    blk = set_key(blk, 'provider', host.replace('.', '-'))
+    blk = set_key(blk, 'provider', host)
     s = s[:m.start(1)] + blk + s[m.end(1):]
 
 # 1b) 给了内联 key 就把 key_env 清空：否则 Hermes 会优先读旧环境变量，
