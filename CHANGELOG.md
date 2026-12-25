@@ -1,5 +1,32 @@
 # Changelog
 
+## 4.4.2 —— 1.0.x 锚点搬家（C16 / C18d）+ revert 韧性
+
+### 两条 drifted（Hermes 1.0.6 / git 5c38149，Windows 实测 + 本机复现）
+
+| cap | 上游改了什么 | 新落点 |
+|---|---|---|
+| `C16` | `if agent.prefill_messages:` 之后插了「Responses replay 委托子上下文标记」`_delegated_brief`，原三行锚点断开 | 同文件 `agent/turn_request_assembly.py`，新锚点包含这段保留 |
+| `C18d` | `with native_turn_images(user_message):` 扩成 4 个上下文的 with 写法 | 同文件 `agent/conversation_loop.py`，换行级锚点 |
+
+新增 `lib/anchors/hermes-1.0.6.js`，主锚原样保留（0.21.x 不变）。pristine 1.0.6 上复测：
+`applied 0 · pending 66 · drifted 2` → 注册后 `pending 68 · drifted 0` → apply 后两条都 applied，
+`py_compile` 通过。
+
+### revert 韧性（Windows 12-12 崩溃现场）
+
+`lib/v2/txn.js` 的 revert：
+
+- 恢复前先 `mkdirSync(dirname, { recursive: true })` —— 宿主整棵目录被删时（`agent/subagents/` 不存在）
+  以前 `copyFileSync` 直接 ENOENT；
+- 每个文件套 `try/catch`，单文件失败只记 `(restore failed: <code>)` 的 drifted，**不中断整轮回滚**
+  （以前一个异常抛出，前面已 unlink 的 4 个文件停在半成品）；
+- `abort()` 同样补目录。
+
+### 测试
+
+新增 `test/anchors-106.js` 4 项 + `test/revert-resilience.js` 3 项；全量 **30 组全绿**。
+
 ## 4.4.1 —— 新端点接入 + 三个真机 bug
 
 用户给了一个可用的聚合端点（79 个模型），这轮把它接上，同时修掉接入过程中暴露的三个问题。
