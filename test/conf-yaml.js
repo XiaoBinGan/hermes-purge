@@ -145,5 +145,34 @@ t('.env 已经正确时不重复写（幂等）', () => {
   fs.rmSync(home, { recursive: true, force: true });
 });
 
+t('pm 布局：abs 向上找到夹具 home 的 config.yaml/.env，不落真实宿主', () => {
+  const impls = require('../lib/v2/impls');
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'hp-pm-'));
+  const ws = path.join(home, 'installs', 'id1', 'environments', 'hash1', 'workspace');
+  fs.mkdirSync(ws, { recursive: true });
+  fs.writeFileSync(path.join(home, 'config.yaml'), 'model:\n  default: x\n');
+  fs.writeFileSync(path.join(home, 'SOUL.md'), '# soul\n');
+  assert.strictEqual(impls.abs(ws, '../config.yaml'), path.join(home, 'config.yaml'));
+  assert.strictEqual(impls.abs(ws, '../.env'), path.join(home, '.env'), '.env 不存在时也应落到夹具 home');
+  assert.strictEqual(impls.abs(ws, '../SOUL.md'), path.join(home, 'SOUL.md'));
+  fs.rmSync(home, { recursive: true, force: true });
+});
+
+t('夹具外没有 config.yaml 时，abs 不跨到开发机真实宿主（HERMES_HOME 兜底）', () => {
+  const impls = require('../lib/v2/impls');
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'hp-nocfg-'));
+  const ws = path.join(home, 'hermes-agent');
+  fs.mkdirSync(ws, { recursive: true });
+  const old = process.env.HERMES_HOME;
+  delete process.env.HERMES_HOME;
+  try {
+    const direct = path.resolve(ws, '../.env');
+    assert.strictEqual(impls.abs(ws, '../.env'), direct);
+  } finally {
+    if (old !== undefined) process.env.HERMES_HOME = old;
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
 console.log('\n' + (fail === 0 ? `全部通过 ${pass}/${pass}` : `${pass} 通过 · ${fail} 失败`));
 process.exit(fail === 0 ? 0 : 1);
