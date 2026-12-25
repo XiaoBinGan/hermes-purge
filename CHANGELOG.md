@@ -1,5 +1,31 @@
 # Changelog
 
+## 4.4.3 —— pm 布局的配置根解析（`../config.yaml` 不再落空）
+
+`abs()` 原来只是 `path.resolve(target, rel)`。主锚里的 `../config.yaml` 假设「代码根是
+`<home>/hermes-agent`」，但 **pm 装法** 的代码根是
+`<home>/installs/<id>/environments/<hash>/workspace`，配置根仍在 `<home>/config.yaml` ——
+12 条配置 cap 全报「本机宿主没有该机制所在文件」，看着像版本太老（实测 67/79 卡在这里）。
+
+### 改法（PR #59，Windows 泳道提交，mac 复核）
+
+回退顺序：
+
+1. `direct` 存在 → 直接用它（0.21.x 语义不变）
+2. 从 `target` 逐级向上（≤8 层）找含 `config.yaml` 的目录 → `<该目录>/<basename>`
+3. 找不到再用 `HERMES_HOME`（仅显式设置时，且该目录有 config.yaml）
+4. 都没有 → `direct`
+
+**第一版复核被打回**：候选顺序里 `resolveHermesRoot(null)` 走的是 PATH 上的 hermes，
+在开发机上总会命中真实 `~/.hermes` —— 夹具里 `../.env` 不存在时会解析到真实宿主，
+`test/conf-yaml.js` 的「.env 不存在时会创建」直接红。修正后去掉该兜底，
+并把「向上找 config.yaml」提到最前。
+
+### 测试
+
+`test/conf-yaml.js` 新增 2 条：pm 布局（`../config.yaml`/`../.env`/`../SOUL.md` 全落到夹具 home）、
+无 config.yaml 时不跨到真实宿主。全量 **30 组全绿**。
+
 ## 4.4.2 —— 1.0.x 锚点搬家（C16 / C18d）+ revert 韧性
 
 ### 两条 drifted（Hermes 1.0.6 / git 5c38149，Windows 实测 + 本机复现）
