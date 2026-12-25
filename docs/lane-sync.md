@@ -8,12 +8,30 @@
 
 | 项 | 值 |
 |---|---|
-| 分支 | `main` = `c51b1bd`（4.3.0）；`lane/win` 已快进到同一提交 |
-| 版本 | 4.3.0（两边一致） |
+| 分支 | `main` = `03a1861`（4.4.2） |
+| 版本 | **4.4.2**（两边一致） |
 | 补丁面 | **79 条**（两边 cap 清单完全一致） |
-| macOS 实机（Hermes 0.21.0） | `caps 79 · applied 65 · pending 0 · drifted 0` |
-| Windows 实机（Hermes 2026-11-23 源码装） | **`caps 79 · applied 79 · pending 0 · drifted 0`** · L1 32 / L2 14 通过 · doctor 健康 |
-| 效果指纹 | `purge parity --out=win.json` → 79/79 |
+| macOS 实机（Hermes 1.0.0 源码装，git 2944df7） | `caps 79 · applied 79 · pending 0 · drifted 0` |
+| Windows 实机（Hermes 1.0.6，git 5c38149） | **`caps 79 · applied 79 · pending 0 · drifted 0`** · L1 通过 |
+| 效果指纹 | `purge parity --out=win.json` → **两机 79/79 逐条一致**（status + impl 全等，sha256 相同） |
+
+### 跨机对账（2026-12-26，4.4.2）
+
+mac 与 Windows 各导一份 `purge parity`，`--diff` 结果：
+
+```
+两边效果一致：79 条 cap 的 status 与实现层完全相同
+（对端 4.4.2 / hermes，本机 4.4.2 / hermes）
+```
+
+两份指纹文件的 sha256 前 16 位相同（`25b3f7d27bf96057…`）。
+
+### Windows 侧 2026-12-26 实测（4.4.2）
+
+- 宿主升到 Hermes **1.0.6**（git `5c38149c67`）；shallow 克隆按 `fetch --depth=1 → reset --hard origin/main`
+- 4.4.1 上有 2 条 drifted（C16 / C18d，上游改了写法），4.4.2 注册 1.0.x 锚点变体后 `apply` 改写 2 · 跳过 77 · 未命中 0 → 79/79
+- `purge desktop install` 已重跑（4.4.2 面板快照）；`purge serve` 新进程 11580 监听 9123
+- 本地 pm-config-root 修复已 rebase 到 `93ba9ce`（4.4.2 + 1），待开 PR
 
 ### Windows 侧 2026-12-12 实测（4.3.0）
 
