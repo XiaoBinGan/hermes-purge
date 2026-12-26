@@ -80,14 +80,13 @@ inside a session, and `hermes dashboard` in a browser.
 
 | Platform | Status | Verified on |
 | --- | --- | --- |
-| **macOS** | **Available now** | Source install 1.0.0 (git `2944df7`) and 0.21.0 live host: `applied 65 / 79 · drifted 0`, L1 29 / L2 14 pass; desktop panel injected into `app.asar` and re-signed |
-| **Windows** | **Available now** | Windows 11 · Hermes source install (git `352b249`) · 4.3.1: `caps 79 · applied 79 · pending 0 · drifted 0`, L1 32 / L2 14 pass, `doctor` healthy, `npm test` 26 groups green (incl. 4.x `desktop-asar` / `identity-refusal` / `retry-ladder`) |
+| **macOS** | **Available now** | Hermes source install 1.0.0 (git `2944df7`): `applied 79 · drifted 0`; 0.21.0 live host: `applied 65 / 79` (14 mechanisms absent) · L1 29 / L2 14 pass; desktop panel injected into `app.asar` and re-signed |
+| **Windows** | **Available now** | Windows 11 · Hermes source install 1.0.6 (git `5c38149`): `applied 79 · pending 0 · drifted 0`, L1 pass, `npm test` green; parity fingerprint identical to macOS (`03148f53…`) |
 | **Linux** | Untested | The engine is host-agnostic, but no Linux run has been recorded for this release |
 
 > The Windows lane stays separate: `lib/anchors/hermes-win.js` is owned by that lane and is never touched
-> from macOS. Its numbers above are measured on Windows 11, not reused from macOS — the macOS host is
-> 0.21.0 (14 mechanisms absent → `unsupported`), the Windows host is the 2026-11-23 source build (all 79
-> apply), so the two `applied` counts differ by design.
+> from macOS. The numbers above are each measured on that platform — both hosts now report
+> `applied 79 · drifted 0` and their `purge parity` fingerprints are byte-identical.
 
 ## Showcases
 
