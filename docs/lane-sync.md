@@ -8,14 +8,14 @@
 
 | 项 | 值 |
 |---|---|
-| 分支 | `main` = `03a1861`（4.4.2） |
-| 版本 | **4.4.2**（两边一致） |
+| 分支 | `main` = `d68450a`（4.4.3） |
+| 版本 | **4.4.3**（两边一致） |
 | 补丁面 | **79 条**（两边 cap 清单完全一致） |
 | macOS 实机（Hermes 1.0.0 源码装，git 2944df7） | `caps 79 · applied 79 · pending 0 · drifted 0` |
 | Windows 实机（Hermes 1.0.6，git 5c38149） | **`caps 79 · applied 79 · pending 0 · drifted 0`** · L1 通过 |
 | 效果指纹 | `purge parity --out=win.json` → **两机 79/79 逐条一致**（status + impl 全等，sha256 相同） |
 
-### 跨机对账（2026-12-26，4.4.2）
+### 跨机对账（2026-12-26，4.4.3）
 
 mac 与 Windows 各导一份 `purge parity`，`--diff` 结果：
 
@@ -24,14 +24,16 @@ mac 与 Windows 各导一份 `purge parity`，`--diff` 结果：
 （对端 4.4.2 / hermes，本机 4.4.2 / hermes）
 ```
 
-两份指纹文件的 sha256 前 16 位相同（`25b3f7d27bf96057…`）。
+两份指纹文件的 sha256 前 16 位相同（4.4.3：`03148f53129b328e…`，逐字节一致；4.4.2 时为 `25b3f7d27bf96057…`）。
+
+4.4.3 新增（PR #59/#60）：`abs()` 的 pm 布局配置根解析（→ 78 applied）、1.0.x 锚点搬家（C16/C18d）、revert 韧性（mkdir + 单文件 try/catch）。两端已同步到 `501f8d5`。
 
 ### Windows 侧 2026-12-26 实测（4.4.2）
 
 - 宿主升到 Hermes **1.0.6**（git `5c38149c67`）；shallow 克隆按 `fetch --depth=1 → reset --hard origin/main`
 - 4.4.1 上有 2 条 drifted（C16 / C18d，上游改了写法），4.4.2 注册 1.0.x 锚点变体后 `apply` 改写 2 · 跳过 77 · 未命中 0 → 79/79
 - `purge desktop install` 已重跑（4.4.2 面板快照）；`purge serve` 新进程 11580 监听 9123
-- 本地 pm-config-root 修复已 rebase 到 `93ba9ce`（4.4.2 + 1），待开 PR
+- 4.4.3 已合入 main（PR #59/#60）、两端 `main` = `501f8d5`，Windows 与 mac parity 逐字节一致
 
 ### Windows 侧 2026-12-12 实测（4.3.0）
 
