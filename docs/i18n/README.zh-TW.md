@@ -85,7 +85,7 @@ curl -fsSL https://github.com/XiaoBinGan/hermes-purge/releases/latest/download/i
 
 | Language · 语言 | File |
 | --- | --- |
-| English | [README.en.md](../../README.en.md) |
+| English | [README.md](../../README.md) |
 | **繁體中文** | ← this page |
 | 日本語 | [README.ja.md](README.ja.md) |
 | 한국어 | [README.ko.md](README.ko.md) |
