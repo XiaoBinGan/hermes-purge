@@ -1,5 +1,38 @@
 # Changelog
 
+## 4.4.4 —— pm 布局的宿主 python / shim 目标改指「当前 environment」
+
+Hermes 1.0.x 的 pm 布局里实际运行的是 `facts.json → packages.venv.environment` 指向的那个
+environment（3.14），`<root>/venv`（3.11）只是旧布局残留。但 `platform.pythonCandidates` 把
+`root/venv` 排在 pm venv 前面，`sitePackages` 只要 `root/venv` 有 site-packages 就不再列 pm 环境：
+
+- `purge status` 报的 `python=` 是 legacy 3.11，不是真实运行环境；
+- 16 条 shim 层（`_hermes_purge.pth` / `_hermes_purge_shim.py`）写进 legacy venv，真实的 pm 环境里没有；
+- 但 probe 看到 legacy 的 pth 仍报 `applied` —— 假象（Windows 1.0.6 实测，mac 1.0.0 同样复现）。
+
+### 改法（`lib/v2/platform.js`）
+
+- 新增 `activePmVenvs(root)`：读每个 `installs/<id>/facts.json` 的 `packages.venv.environment`
+- `pythonCandidates`：active pm venv 的 python 排在 `root/venv` 之前
+- `sitePackages`：active pm venv 存在时**只认它**；没有 facts.json 的老宿主回退 legacy（行为不变）
+
+实测（mac 1.0.0）：`status` 的 `python=` 变为 `…/installs/6006804973fa32a8/environments/1130cfa…/venv/bin/python`；
+`purge apply` 把 16 条 shim 写进该 pm 环境的 `site-packages`；doctor「宿主 python」「shim 注入」跟着变绿。
+
+### 顺手修的两处
+
+- **doctor 的「面板快照」检查**：桌面端存在但面板不在（宿主重建会覆盖 dist）时，以前
+  `findDists().filter(installed)` 为空直接跳过 → doctor 照样「健康」。现在报红并给出
+  `purge desktop install --target=…`（有 `.purge-bak` 会说「面板已被宿主重建覆盖」）。
+- **doctor「运行时生效」**：shim 没注入时不再说「shim 已注入」，改成「当前运行环境没注入 shim，
+  只有源码层补丁生效」。
+- `docs/lane-sync.md` 的「Windows 侧待办（2026-11-24）」标为历史归档（全部闭环）。
+
+### 测试
+
+新增 `test/pm-venv.js` 5 项（activePmVenvs / pythonCandidates 顺序 / sitePackages 只认 pm /
+无 facts.json 回退 legacy / environment 不存在不算 active）。全量 **31 组全绿**。
+
 ## 4.4.3 —— pm 布局的配置根解析（`../config.yaml` 不再落空）
 
 `abs()` 原来只是 `path.resolve(target, rel)`。主锚里的 `../config.yaml` 假设「代码根是
