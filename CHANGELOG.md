@@ -1,5 +1,25 @@
 # Changelog
 
+## 4.4.5 —— 清理旧环境里的 shim 残留 + doctor 提示
+
+4.4.4 起 shim 只写 `facts.json` 指的 active pm 环境；但之前版本写在 legacy `root/venv`（3.11）
+和旧 pm `environments` 里的 `_hermes_purge.pth` / `_hermes_purge_shim.py` 还留在原地
+（Windows 4.4.4 验收发现：`G:\hermes\hermes-agent\venv\...` 与旧代 `a3b01aad…` 各一份），
+mac 1.0.0 同样有 legacy 残留。它们没人 import 时无害，但切回旧代会被加载、`uninstall` 也漏掉。
+
+### 改法
+
+- `platform.allSitePackages(root, py)`：枚举 legacy + `.venv` + py 的 venv + 全部 pm 代
+  （`sitePackages()` 仍只认 active，apply 目标不变）
+- `shim.install`：写完 active 后顺手清掉非 active 的残留（`cleaned` 列出删了什么）
+- `shim.uninstall`：改为覆盖 `allSitePackages`，不再漏旧代
+- `doctor`：发现残留时报一行「旧 shim 残留」并指向 `purge apply`
+
+### 测试
+
+新增 `test/shim-stale.js` 4 项（allSitePackages 覆盖、install 清残留、doctor 提示、uninstall 全覆盖）。
+全量 **32 组全绿**。
+
 ## 4.4.4 —— pm 布局的宿主 python / shim 目标改指「当前 environment」
 
 Hermes 1.0.x 的 pm 布局里实际运行的是 `facts.json → packages.venv.environment` 指向的那个
