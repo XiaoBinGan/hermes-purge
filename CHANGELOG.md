@@ -1,5 +1,26 @@
 # Changelog
 
+## 4.5.0 —— Windows 用户级开机自启（`purge agent` 四子命令）
+
+Windows 上没有 launchd：`purge agent` 之前直接打「只实现 macOS」。于是机器重启后没人拉
+`purge serve`，面板按钮回到「控制服务没响应」。
+
+### 新增（PR #65，Windows 泳道提交，mac 复核）
+
+- `lib/v2/agent-win.js`：启动文件夹 `%APPDATA%\…\Startup\hermes-purge-serve.vbs`（用户级、无管理员、
+  无弹窗 `sh.Run cmd, 0, False`），隐藏启动 `purge serve`，日志 `<purge-home>/logs/serve.log`
+- `bin/purge.js` 的 win32 分支调 `agent-win.run()`；mac launchd 路径未动；help 文案同步
+- 子命令 `install / status / restart / uninstall` + `start` 别名：
+  - install 幂等（已运行只报 pid；未运行隐藏启动）
+  - restart 先 `taskkill` 监听 9123 的旧进程再起新 PID
+  - uninstall 删 .vbs + 停进程
+  - 端口/PID 解析 `netstat -ano -p TCP`（支持 `[::]` 与 `0.0.0.0`）
+
+### 测试
+
+新增 `test/agent-win.js` 5 项（vbs 内容 / 空格引号 / 启动文件夹与日志路径 / parseNetstat 去重 /
+win32 分支接好且 launchd 路径仍在）。全量 **33 组全绿**。
+
 ## 4.4.5 —— 清理旧环境里的 shim 残留 + doctor 提示
 
 4.4.4 起 shim 只写 `facts.json` 指的 active pm 环境；但之前版本写在 legacy `root/venv`（3.11）
