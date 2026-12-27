@@ -8,12 +8,21 @@
 
 | 项 | 值 |
 |---|---|
-| 分支 | `main` = `d68450a`（4.4.3） |
-| 版本 | **4.4.3**（两边一致） |
+| 分支 | `main` = `b580a64`（4.5.0） |
+| 版本 | **4.5.0**（两边一致） |
 | 补丁面 | **79 条**（两边 cap 清单完全一致） |
 | macOS 实机（Hermes 1.0.0 源码装，git 2944df7） | `caps 79 · applied 79 · pending 0 · drifted 0` |
 | Windows 实机（Hermes 1.0.6，git 5c38149） | **`caps 79 · applied 79 · pending 0 · drifted 0`** · L1 通过 |
 | 效果指纹 | `purge parity --out=win.json` → **两机 79/79 逐条一致**（status + impl 全等，sha256 相同） |
+
+### 4.4.4 → 4.5.0（2026-12-27）
+
+- 4.4.4：`platform.activePmVenvs` — pm 布局宿主 python / shim 目标改指 `facts.json` 的当前 environment（3.14），
+  legacy root/venv 不再顶替；doctor 面板缺失/被重建覆盖时不再静默跳过
+- 4.4.5：清理旧环境（legacy venv + 旧 pm 代）里的 shim 残留；doctor 报「旧 shim 残留」；uninstall 覆盖全部 site-packages
+- 4.5.0：Windows `purge agent` 四子命令（启动文件夹 .vbs、隐藏窗口、用户级、幂等、卸载清理）—— PR #65
+
+4.4.4 / 4.4.5 两机 parity 均逐字节一致（`d4b58c3c…` / `5a7dbf6f…`）。
 
 ### 跨机对账（2026-12-26，4.4.3）
 
