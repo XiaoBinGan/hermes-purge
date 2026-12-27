@@ -62,7 +62,7 @@ function usageText() {
     '  purge desktop [install|sync|uninstall|status]  在桌面端侧边栏加一个「hermes-purge 状态」入口',
     '  purge parity [--out=F] [--diff=F]  导出/对比两台机器的「效果指纹」（mac ↔ win 对账用）',
     '  purge serve [--port=9123]    起本地控制服务，让面板上的「启用/停用/体检/刷新」按钮可用',
-    '  purge agent [install|status|restart|uninstall]  macOS 开机自启（launchd），让控制服务常驻',
+    '  purge agent [install|status|restart|uninstall]  开机自启（macOS launchd / Windows 启动文件夹 .vbs），让控制服务常驻',
     '  purge stats [--json] [--since=ISO]  观测：轮次、拒答收敛、cap 命中、成本',
     '',
     '  --target=DIR   指定宿主目录（默认自动探测，或 HERMES_HOME / DSH_HOME）',
@@ -723,8 +723,26 @@ function cmdAgent() {
   const file = agent.plistPath();
   const run = (cmd, argv) => spawnSync(cmd, argv, { encoding: 'utf8' });
 
+  if (process.platform === 'win32') {
+    // win 泳道实现：启动文件夹 .vbs（用户级、无管理员、无弹窗）+ 隐藏启动 purge serve
+    const win = require('../lib/v2/agent-win');
+    const p = win.run(sub, {
+      node: process.execPath,
+      cli: path.join(__dirname, 'purge.js'),
+      target: TARGET,
+      port,
+    });
+    if (p && typeof p.then === 'function') {
+      p.then((code) => { if (code) process.exitCode = code; }, (e) => {
+        console.error((e && e.stack) || e);
+        process.exitCode = 1;
+      });
+    }
+    return;
+  }
+
   if (process.platform !== 'darwin') {
-    console.log('这个子命令只实现 macOS（launchd）。' + process.platform + ' 上的开机自启由各自泳道实现。');
+    console.log('这个子命令只在 macOS（launchd）和 Windows（启动文件夹 .vbs）上实现。当前平台：' + process.platform);
     return;
   }
 
