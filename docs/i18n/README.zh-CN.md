@@ -75,7 +75,7 @@ curl -fsSL https://github.com/XiaoBinGan/hermes-purge/releases/latest/download/i
 | 平台 | 状态 | 实测依据 |
 | --- | --- | --- |
 | **macOS** | **现在可用** | 源码装 1.0.0（git `2944df7`）：`applied 79 · drifted 0`；0.21.0 实机 `applied 65 / 79`（14 条本机无该机制）· L1 29 项 / L2 14 项通过；面板已注入 `app.asar` 并重新签名 |
-| **Windows** | **现在可用** | Windows 11 · Hermes 源码装 1.0.6（git `5c38149`）：`applied 79 · pending 0 · drifted 0`，L1 通过，`npm test` 全绿；与 macOS 的 parity 指纹逐字节一致（`03148f53…`） |
+| **Windows** | **现在可用** | Windows 11 · Hermes 源码装 1.0.6（git `5c38149`）：`applied 79 · pending 0 · drifted 0`，L1 通过，`npm test` 全绿；与 macOS 的 parity 指纹逐字节一致（`7bc4d355…`） |
 | **Linux** | 未测试 | 引擎与宿主解耦，但本版本没有 Linux 实测记录 |
 
 > Windows 泳道是刻意分开的：`lib/anchors/hermes-win.js` 归那条泳道所有，macOS 侧一律不碰。
@@ -117,11 +117,12 @@ purge apply --target=dir/hermes-agent && purge status --target=dir/hermes-agent
 purge revert && find . -name "*.py" | sort | xargs shasum -a 256 | diff - <(cd /tmp/pristine && find . -name "*.py" | sort | xargs shasum -a 256)
 ```
 
-### 三条能力永远不生效，而且如实写在报告里
+### 三条能力在 0.21.x 上永远不生效，而且如实写在报告里
 
-`C27` / `C50` / `C52` 在任何 Hermes 版本上都是 `unsupported`：它们的锚点在上游不存在。
+`C27` / `C50` / `C52` 在 0.21.x（0.21.0–0.21.7）上是 `unsupported`：它们的锚点在那个版本线上不存在。
 比如 `C50` 要找 `REDACT_WALK_MAX_DEPTH = 320`，而 0.21.7 的 `redact.py` 里只有一句
-提到「320KB」的注释。**不硬凑成 applied，也不假装支持。**
+提到「320KB」的注释。Hermes 1.0.x 上游已补上这些模块 —— 1.0.0（macOS）与 1.0.6（Windows）都是
+`applied 79 · drifted 0`。**不硬凑成 applied，也不假装支持。**
 
 ```bash
 purge status | grep unsupported
@@ -162,7 +163,7 @@ purge status | grep unsupported
 ## 常见问题
 
 **装完 `purge status` 不是 79/79，正常吗？** 正常。`unsupported` 是「这台宿主没有这个机制」，
-不是补丁坏了。0.21.0 上是 65，0.21.5+ 是 75–76。要看的是 `drifted 0`。
+不是补丁坏了。0.21.0 上是 65，0.21.5+ 是 75–76；1.0.x 上是 79。要看的是 `drifted 0`。
 
 **`purge revert` 之后审批还关着？** 默认只还原代码层，`config.yaml` / `.env` 归宿主所有、不动。
 要连配置一起还原用 `purge revert --force`，命令会明确提示这一点。

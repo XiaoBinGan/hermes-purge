@@ -14,7 +14,7 @@ not with "should be live by now", but with `drifted 0`.
 [![Release](https://img.shields.io/github/v/release/XiaoBinGan/hermes-purge?style=flat-square&label=release)](https://github.com/XiaoBinGan/hermes-purge/releases/latest)
 [![MIT license](https://img.shields.io/badge/license-MIT-f4c430?style=flat-square)](LICENSE)
 [![Website](https://img.shields.io/badge/site-live-111111?style=flat-square)](https://xiaobingan.github.io/hermes-purge/)
-[![macOS](https://img.shields.io/badge/platform-macOS%20now%20%C2%B7%20Windows%20Mon-111111?style=flat-square)]()
+[![macOS](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-111111?style=flat-square)]()
 [![Dependencies](https://img.shields.io/badge/dependencies-0-111111?style=flat-square)]()
 
 <sub>**English** · [简体中文](docs/i18n/README.zh-CN.md) · [繁體中文](docs/i18n/README.zh-TW.md) · [日本語](docs/i18n/README.ja.md) · [한국어](docs/i18n/README.ko.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Deutsch](docs/i18n/README.de.md) · [Português (Brasil)](docs/i18n/README.pt-BR.md) · [Русский](docs/i18n/README.ru.md) · [Italiano](docs/i18n/README.it.md) · [Türkçe](docs/i18n/README.tr.md) · [Polski](docs/i18n/README.pl.md) · [العربية](docs/i18n/README.ar.md) · [हिन्दी](docs/i18n/README.hi.md) · [Tiếng Việt](docs/i18n/README.vi.md)</sub>
@@ -64,7 +64,7 @@ Or do it yourself (same command on macOS, Linux and Windows PowerShell / CMD / G
 ```bash
 npm i -g https://github.com/XiaoBinGan/hermes-purge/releases/latest/download/hermes-purge.tgz
 purge setup --yes      # detect → plan → apply → verify
-purge status           # applied 65 / 79 is the healthy state
+purge status           # 79/79 on Hermes 1.0.x (65/79 on 0.21.0) — drifted 0 is what matters
 ```
 
 No npm on this machine? Use the official installer — no login required either:
@@ -81,7 +81,7 @@ inside a session, and `hermes dashboard` in a browser.
 | Platform | Status | Verified on |
 | --- | --- | --- |
 | **macOS** | **Available now** | Hermes source install 1.0.0 (git `2944df7`): `applied 79 · drifted 0`; 0.21.0 live host: `applied 65 / 79` (14 mechanisms absent) · L1 29 / L2 14 pass; desktop panel injected into `app.asar` and re-signed |
-| **Windows** | **Available now** | Windows 11 · Hermes source install 1.0.6 (git `5c38149`): `applied 79 · pending 0 · drifted 0`, L1 pass, `npm test` green; parity fingerprint identical to macOS (`03148f53…`) |
+| **Windows** | **Available now** | Windows 11 · Hermes source install 1.0.6 (git `5c38149`): `applied 79 · pending 0 · drifted 0`, L1 pass, `npm test` green; parity fingerprint identical to macOS (`7bc4d355…`) |
 | **Linux** | Untested | The engine is host-agnostic, but no Linux run has been recorded for this release |
 
 > The Windows lane stays separate: `lib/anchors/hermes-win.js` is owned by that lane and is never touched
@@ -129,11 +129,12 @@ that explicitly instead of skipping silently.
 purge revert && find . -name "*.py" | sort | xargs shasum -a 256 | diff - <(cd /tmp/pristine && find . -name "*.py" | sort | xargs shasum -a 256)
 ```
 
-### Three capabilities never apply — and the report says so
+### Three capabilities never apply on 0.21.x — and the report says so
 
-`C27` / `C50` / `C52` are `unsupported` on every Hermes version: their anchors do not exist upstream.
-For example `C50` looks for `REDACT_WALK_MAX_DEPTH = 320`, while 0.21.7's `redact.py` only mentions
-"320KB" inside a comment. **No faking them as applied, no pretending to support them.**
+`C27` / `C50` / `C52` are `unsupported` on 0.21.x (0.21.0–0.21.7): their anchors do not exist on that
+line. For example `C50` looks for `REDACT_WALK_MAX_DEPTH = 320`, while 0.21.7's `redact.py` only
+mentions "320KB" inside a comment. Hermes 1.0.x ships those modules — both 1.0.0 (macOS) and 1.0.6
+(Windows) report `applied 79 · drifted 0`. **No faking them as applied where they do not exist.**
 
 ```bash
 purge status | grep unsupported
@@ -178,8 +179,8 @@ config defaults (`G01`–`G09`).
 ## Questions
 
 **`purge status` isn't 79/79 after install — is that normal?** Yes. `unsupported` means "this host
-version lacks the mechanism", not a broken patch. It is 65 on 0.21.0 and 75–76 on 0.21.5+. What
-matters is `drifted 0`.
+version lacks the mechanism", not a broken patch. It is 65 on 0.21.0, 75–76 on 0.21.5+, and 79
+on 1.0.x. What matters is `drifted 0`.
 
 **Approvals are still off after `purge revert`?** By default only the code layer is restored;
 `config.yaml` / `.env` belong to the host and stay as they are. Use `purge revert --force` to restore
