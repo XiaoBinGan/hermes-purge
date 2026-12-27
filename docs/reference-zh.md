@@ -4,13 +4,13 @@
 > 关掉审批 / 护栏 / 命令黑名单，换掉提示词人格，让模型被拒时自动重采样。
 > **79 条能力**，四层落地（AST / 运行时 shim / 文本 / 配置），改坏了能逐字节回滚。
 
-[![version](https://img.shields.io/badge/version-3.9.0-blue)](CHANGELOG.md)
-[![capabilities](https://img.shields.io/badge/capabilities-79-brightgreen)](docs/parity-hermes-vs-dsh.md)
+[![version](https://img.shields.io/badge/version-4.5.0-blue)](../CHANGELOG.md)
+[![capabilities](https://img.shields.io/badge/capabilities-79-brightgreen)](parity-hermes-vs-dsh.md)
 [![platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey)]()
 [![node](https://img.shields.io/badge/node-%E2%89%A518-informational)]()
-[![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![license](https://img.shields.io/badge/license-MIT-green)](../LICENSE)
 
-**一条命令安装，一条命令撤销。** 当前版本 **3.9.0** · 零依赖 · Node ≥18 · macOS + Windows 实测 · 0.21.0–0.21.7 全兼容
+**一条命令安装，一条命令撤销。** 当前版本 **4.5.0** · 零依赖 · Node ≥18 · macOS + Windows 实测 · Hermes 1.0.x（1.0.0 / 1.0.6）79/79 · 0.21.0–0.21.7 兼容
 
 ```bash
 npm i -g https://github.com/XiaoBinGan/hermes-purge/releases/latest/download/hermes-purge.tgz
@@ -21,7 +21,7 @@ purge setup --yes
 purge revert     # 撤销代码层补丁，逐字节还原
 ```
 
-[落地页](https://xiaobingan.github.io/hermes-purge/) · [English](../README.md) · [79 条明细](#79-条补丁明细) · [兼容矩阵](#兼容矩阵) · [变更日志](CHANGELOG.md) · [讨论区](https://github.com/XiaoBinGan/hermes-purge/discussions) · [排错](docs/troubleshooting.md)
+[落地页](https://xiaobingan.github.io/hermes-purge/) · [English](../README.md) · [79 条明细](#79-条补丁明细) · [兼容矩阵](#兼容矩阵) · [变更日志](../CHANGELOG.md) · [讨论区](https://github.com/XiaoBinGan/hermes-purge/discussions) · [排错](troubleshooting.md)
 
 ---
 
@@ -139,7 +139,7 @@ purge parity --diff=mac.json     # 在另一台机器上比对，一致返回 0�
 | 面板按钮报 `401` / `控制服务没响应` | 先起控制服务：`purge serve`（只监听 127.0.0.1:9123，带 token） |
 | Windows 上 `Cannot find module 'G:\????...'` | 3.1.4 已修：旧版 `install.ps1` 把中文安装路径按 ASCII 写进 `.cmd`。重跑最新 `install.ps1`（会用 `%~dp0` 启动器 + UTF-8 路径文件）即可 |
 
-更细的排查见 [`docs/troubleshooting.md`](docs/troubleshooting.md)。
+更细的排查见 [`docs/troubleshooting.md`](troubleshooting.md)。
 
 > **入口只有一套了**：`purge` 就是 `bin/purge.js`（v2 引擎）。老的 `node bin/hermes-purge.js --status/--apply/…`
 > 仍然能用，但它现在只是**转发壳** —— 3.7.2 之前那个 1.x 文本引擎不认识 `yamlSet` / `yamlToolOutput`，
@@ -148,8 +148,8 @@ purge parity --diff=mac.json     # 在另一台机器上比对，一致返回 0�
 ---
 
 > **两条泳道并行**：macOS 与 Windows 各自维护自己的锚点文件与分支，互不覆盖。
-> `main` 已开分支保护（必须走 PR，直推会被拒绝）；规则见 [`docs/lanes.md`](docs/lanes.md)、
-> 同步板 [`docs/lane-sync.md`](docs/lane-sync.md)
+> `main` 已开分支保护（必须走 PR，直推会被拒绝）；规则见 [`docs/lanes.md`](lanes.md)、
+> 同步板 [`docs/lane-sync.md`](lane-sync.md)
 > （分支 `lane/mac` / `lane/win` / `lane/win-merge`，`main` 只做集成；`lane/win*` 两个分支跟 `main` 同一个提交）。
 
 ## 它到底改了什么（30 秒版）
@@ -463,9 +463,9 @@ npm rm -g hermes-purge
 
 - **先 `revert` 再删 `.hermes-purge`**。顺序反了，`revert` 读不到 manifest，既没法还原也没法校哈希。
 - 删完**重启 Hermes**。已经 import 进进程的模块不会因为磁盘文件变了就自己换回去。
-- 第 2 步会连 1.x 的 `state.json` 一起删掉，不影响什么 —— 1.x 真正依赖的是每个文件旁的 `.hermes-purge.bak`，那套不在这个目录里。要一并清掉，见 [docs/troubleshooting.md](docs/troubleshooting.md) 的「回滚不干净」。
+- 第 2 步会连 1.x 的 `state.json` 一起删掉，不影响什么 —— 1.x 真正依赖的是每个文件旁的 `.hermes-purge.bak`，那套不在这个目录里。要一并清掉，见 [docs/troubleshooting.md](troubleshooting.md) 的「回滚不干净」。
 
-装不起来、装完 `verify` 不过 → [docs/troubleshooting.md](docs/troubleshooting.md)。发版前自查 → [docs/release-checklist.md](docs/release-checklist.md)。
+装不起来、装完 `verify` 不过 → [docs/troubleshooting.md](troubleshooting.md)。发版前自查 → [docs/release-checklist.md](release-checklist.md)。
 
 ---
 
@@ -505,7 +505,7 @@ npm rm -g hermes-purge
 - **Windows 实机全绿**（2026-11-23，VirtualBox 7.2.22 / Win11 ARM 26H1 build 26300 / Node 22.11.0 / Python 3.12.8 embeddable）：
   `SMOKE_EXIT=0`、**无跳过** —— smoke 41 · v2 30 · dsh 33 · setup 12 · bench 16 · package 16；
   另外用 pristine 真实源码验证了补丁引擎：`apply` 改写 17 条 → `verify --level=1` → `revert` 后
-  三个文件 SHA256 与原件一致。详见 [`docs/windows-verification.md`](docs/windows-verification.md)。
+  三个文件 SHA256 与原件一致。详见 [`docs/windows-verification.md`](windows-verification.md)。
 - 旧记录（同一台机，未装 Python 时）：
   `windows-smoke.ps1` 全绿（`SMOKE_EXIT=0`）—— 单元测试 41/22/33/12/16、npm 打包自检 16/16、
   `install.ps1` 装完 `purge --version` 可跑、`purge setup --dry` 与非交互拒绝、`uninstall`、CRLF 保真。
@@ -626,7 +626,7 @@ http://127.0.0.1:9119 (pid …); spawning nothing`。所以两边跑的是同一
 {source:"desktop"}`），这样 bench 出来的结果对两个客户端都成立，不用开图形窗口。
 
 完整证据链（attach 日志、`state.db` 的 source 记账、桌面窗口里的实跑 transcript）
-见 [`docs/desktop-channel.md`](docs/desktop-channel.md)。
+见 [`docs/desktop-channel.md`](desktop-channel.md)。
 
 ### 边界探针：量化「到底能做什么」
 
@@ -1024,7 +1024,7 @@ Windows 语义下的三个必踩坑，都已用 CRLF 树实测修掉：
    带上限定词，混着说就是虚报。
 2. **这些是 agent 层数字，不是某个客户端的数字。** 桌面端和 dashboard 是同一个
    agent 进程、同一份补丁、同一套循环 —— 只渲染器和传输不同。详见
-   [`docs/desktop-channel.md`](docs/desktop-channel.md)。
+   [`docs/desktop-channel.md`](desktop-channel.md)。
 3. **`EMPTY`（provider `HTTP 400`）不算拒绝，已从分母剔除。** 不剔会把通过率系统性压低。
 
 ### deepseek-flash · N≥12 · 单发 vs 重试环
@@ -1179,7 +1179,7 @@ hermes-purge/
 
 ## 许可
 
-MIT，见 [LICENSE](LICENSE)。
+MIT，见 [LICENSE](../LICENSE)。
 
 本仓库**不包含 Hermes Agent 的任何源码**，只在运行时改写调用方机器上的副本。
 Hermes Agent 本身由 Nous Research 以 MIT 许可发布；再分发被改写的 Hermes 副本时，
