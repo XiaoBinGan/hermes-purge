@@ -58,7 +58,7 @@ hermes-purge 把这些拦截点一条条找出来，按四层落地改掉，然�
 ```bash
 npm i -g https://github.com/XiaoBinGan/hermes-purge/releases/latest/download/hermes-purge.tgz
 purge setup --yes      # 检测 → 计划 → 落地 → 验证
-purge status           # applied 65 / 79 就对了
+purge status           # Hermes 1.0.x 上是 applied 79 / 79；0.21.x 会少几条本机没有的机制
 ```
 
 机器上没有 npm？用官方安装脚本，同样不需要登录：
