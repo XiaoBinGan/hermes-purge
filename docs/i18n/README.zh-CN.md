@@ -75,7 +75,7 @@ curl -fsSL https://github.com/XiaoBinGan/hermes-purge/releases/latest/download/i
 | 平台 | 状态 | 实测依据 |
 | --- | --- | --- |
 | **macOS** | **现在可用** | 源码装 1.0.0（git `2944df7`）：`applied 79 · drifted 0`；0.21.0 实机 `applied 65 / 79`（14 条本机无该机制）· L1 29 项 / L2 14 项通过；面板已注入 `app.asar` 并重新签名 |
-| **Windows** | **现在可用** | Windows 11 · Hermes 源码装 1.0.6（git `5c38149`）：`applied 79 · pending 0 · drifted 0`，L1 通过，`npm test` 全绿；与 macOS 的 parity 指纹逐字节一致（`03148f53…`） |
+| **Windows** | **现在可用** | Windows 11 · Hermes 源码装 1.0.6（git `5c38149`）：`applied 79 · pending 0 · drifted 0`，L1 通过，`npm test` 全绿；与 macOS 的 parity 指纹逐字节一致（`7bc4d355…`） |
 | **Linux** | 未测试 | 引擎与宿主解耦，但本版本没有 Linux 实测记录 |
 
 > Windows 泳道是刻意分开的：`lib/anchors/hermes-win.js` 归那条泳道所有，macOS 侧一律不碰。
