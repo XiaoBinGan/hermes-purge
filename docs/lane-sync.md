@@ -43,7 +43,13 @@ mac 与 Windows 各导一份 `purge parity`，`--diff` 结果：
   `desktop.js` 之前。现在环境变量在测试文件内自设，`npm test` 两侧同一条命令。
 - `purge apply`：shim 16 条 · 2 个文件，改写 2 · 跳过 77，L1 通过
 
-## ⚠️ Windows 侧待办（2026-11-24 22:50 更新，三件事）
+## （历史归档）Windows 侧待办 · 2026-11-24 22:50
+
+> **以下全部已闭环，仅留作追溯**：C31/C31b/C32b 已落到真实入口、`since` 标注已加、
+> `insertAfter` 判活已收紧为「插入句 + marker」、C27/C50/C52 在 1.0.x 已随上游模块出现
+> 并在 4.4.3 实测 applied（0.21.x 仍 `unsupported`）。当前 Windows 侧没有待办，
+> 两端 parity 指纹自 4.4.3 起逐字节一致。
+
 
 ### ① 三条 cap 的锚点在任何版本都不存在 —— 在 main 上永远不生效
 

@@ -986,7 +986,8 @@ function cmdDoctor() {
   // 面板里嵌的是静态快照；版本升级后它会一直是旧的（用户看到的是过期结论）
   try {
     const desktop = require('../lib/v2/desktop');
-    const dists = desktop.findDists(TARGET).filter((d) => desktop.status(d).installed);
+    const all = desktop.findDists(TARGET);
+    const dists = all.filter((d) => desktop.status(d).installed);
     if (dists.length) {
       const stale = dists.filter((d) => desktop.isStale(d, pkgVersion()));
       const info = desktop.status(dists[0]);
@@ -994,6 +995,14 @@ function cmdDoctor() {
         C.dim + (stale.length
           ? '过期：面板里是 ' + info.snapshotVersion + '（' + info.snapshotAt + '），当前 ' + pkgVersion() + ' → purge desktop sync'
           : '与当前版本一致（' + info.snapshotVersion + ' · ' + info.snapshotAt + '）') + C.reset);
+    } else if (all.length) {
+      // 桌面端在，但面板不在：宿主重建/更新会把 dist 覆盖回原样（.purge-bak 是留下的线索）。
+      // 以前这里直接跳过 → doctor 照样"健康"，用户以为补丁全在。
+      const had = all.filter((d) => desktop.status(d).hasBackup);
+      console.log('  ' + paint('✖', C.y) + ' ' + '面板快照'.padEnd(16) + ' ' +
+        C.dim + (had.length
+          ? '面板已被宿主重建覆盖（有 .purge-bak）→ purge desktop install --target=' + TARGET
+          : '桌面端存在但面板未安装 → purge desktop install --target=' + TARGET) + C.reset);
     }
   } catch (e) { /* 面板没装或读不到，跳过 */ }
 
